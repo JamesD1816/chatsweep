@@ -2,7 +2,7 @@
 // No chat content is ever sent anywhere; ExtensionPay only sees payment status.
 if (typeof ExtPay === 'undefined' && typeof importScripts === 'function') importScripts('vendor/ExtPay.js');
 
-const EXTPAY_ID = 'chatsweeper'; // <-- your ExtensionPay extension id (see SETUP.md)
+const EXTPAY_ID = 'chatsweepers'; // <-- your ExtensionPay extension id (see SETUP.md)
 const extpay = ExtPay(EXTPAY_ID);
 extpay.startBackground();
 try { extpay.onPaid.addListener(() => chrome.storage.local.set({ proCache: { paid: true, at: Date.now() } })); } catch (e) { console.warn(e); }
