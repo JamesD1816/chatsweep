@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Bulk Delete & Export for Grok and ChatGPT – ChatSweep",
+  "short_name": "ChatSweep",
+  "version": "1.0.0",
+  "description": "Select many Grok or ChatGPT chats and delete, archive or export them at once. Bulk download your Grok Library.",
+  "permissions": ["storage", "downloads"],
+  "host_permissions": ["https://grok.com/*", "https://chatgpt.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "content_scripts": [
+    { "matches": ["https://grok.com/*"], "js": ["vendor/jszip.min.js", "adapters/grok.js", "core.js"], "run_at": "document_idle" },
+    { "matches": ["https://chatgpt.com/*"], "js": ["vendor/jszip.min.js", "adapters/chatgpt.js", "core.js"], "run_at": "document_idle" },
+    { "matches": ["https://extensionpay.com/*"], "js": ["vendor/ExtPay.js"], "run_at": "document_start" }
+  ]
+}

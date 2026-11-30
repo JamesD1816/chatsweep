@@ -1,0 +1,75 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box}body{margin:0;width:1280px;height:800px;overflow:hidden;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:linear-gradient(135deg,#ecfdf5,#e0f2fe);display:flex;align-items:center;gap:40px;padding:0 48px}
+body.dark{background:linear-gradient(135deg,#0b1f1d,#0f172a)}
+.cap{width:380px;flex:none}.cap h1{font-size:40px;line-height:1.1;margin:0 0 16px;color:#0b3b36;letter-spacing:-.02em}.cap p{font-size:18px;color:#3f5551;margin:0}
+.dark .cap h1{color:#ccfbf1}.dark .cap p{color:#94a3b8}
+.cap .logo{display:flex;align-items:center;gap:10px;font-weight:700;color:#0f766e;font-size:18px;margin-bottom:28px}.cap .logo img{width:36px}
+.dark .cap .logo{color:#2dd4bf}
+.win{flex:1;height:640px;background:#fff;border-radius:14px;box-shadow:0 30px 80px rgba(15,60,55,.25);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.dark .win{background:#17191c;color:#e5e7eb}
+.chrome{height:40px;background:#f1f3f4;display:flex;align-items:center;gap:8px;padding:0 14px}.dark .chrome{background:#24262a}
+.dot{width:11px;height:11px;border-radius:50%;background:#d1d5db}.url{margin-left:14px;background:#fff;border-radius:16px;padding:4px 14px;font-size:12px;color:#555;width:300px}.dark .url{background:#33363b;color:#aaa}
+.app{flex:1;display:flex}.side{width:220px;background:#f7f7f8;padding:14px 10px;font-size:13px;color:#333}.dark .side{background:#1e2023;color:#cfd2d6}
+.side div{padding:6px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.side .h{font-size:11px;color:#999;padding-top:12px}
+.main{flex:1;padding:40px;color:#9ca3af}.bubble{background:#f3f4f6;border-radius:14px;padding:12px 16px;margin:0 0 14px auto;width:60%;height:44px}.bubble.a{margin-left:0;width:80%;height:90px;background:none;border:1px solid #eee}
+.dark .bubble{background:#26292d}.dark .bubble.a{border-color:#2c2f34;background:none}
+/* ChatSweep panel copy (matches src/core.js) */
+.cs{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:13px;--bg:#fff;--fg:#1d1f23;--mut:#6b7280;--bd:#e3e5e8;--hov:#f3f4f6;--acc:#0f766e;--accfg:#fff;--red:#b42318;color:var(--fg)}
+.dark .cs{--bg:#1f2125;--fg:#eceef1;--mut:#9aa0a8;--bd:#34373d;--hov:#2a2d32;--acc:#2dd4bf;--accfg:#05201d;--red:#f97066}
+.bar,.panel,.modal>div{background:var(--bg);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.bar{display:flex;gap:2px;padding:4px}.bar span{padding:6px 9px;border-radius:8px}.bar .b{font-weight:650;color:var(--acc)}.bar .r{color:var(--red)}.bar .u{border:1px solid var(--acc);color:var(--acc)}
+.panel{width:380px;overflow:hidden}.tabs{display:flex;border-bottom:1px solid var(--bd)}.tabs span{flex:1;text-align:center;padding:9px}.tabs .on{box-shadow:inset 0 -2px var(--acc);font-weight:600}
+.f{display:flex;flex-wrap:wrap;gap:6px 10px;padding:8px 12px;border-bottom:1px solid var(--bd);align-items:center}.in{border:1px solid var(--bd);border-radius:7px;padding:5px 7px;min-width:50px}.in.q{flex:1}
+.lh{display:flex;gap:8px;padding:6px 12px;color:var(--mut)}.lh span:last-child{margin-left:auto}
+ul{list-style:none;margin:0;padding:0 4px}li{display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:7px}li .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}li .d{color:var(--mut);font-size:12px}
+.cb{display:inline-block;vertical-align:-2px;width:14px;height:14px;border:1.5px solid #9ca3af;border-radius:3px;flex:none}.cb.on{background:var(--acc);border-color:var(--acc);position:relative}.cb.on:after{content:'';position:absolute;left:3.5px;top:0.5px;width:4px;height:8px;border:solid var(--accfg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tag{font-size:11px;border:1px solid var(--bd);border-radius:5px;padding:0 4px;color:var(--mut)}
+.th{width:36px;height:36px;border-radius:5px;flex:none}
+.prog{padding:8px 12px;border-top:1px solid var(--bd);display:flex;gap:8px;align-items:center}.pb{flex:1;height:6px;background:var(--hov);border-radius:3px}.pb i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.foot,.status{padding:7px 12px;color:var(--mut)}.foot{border-top:1px solid var(--bd)}
+.modal{position:absolute;inset:40px 0 0 0;background:rgba(0,0,0,.35);display:grid;place-items:center}.modal>div{width:360px;padding:18px}.modal h3{margin:0 0 8px;font-size:15px}.modal p{margin:0 0 12px;color:var(--mut)}
+.btns{display:flex;gap:8px;justify-content:flex-end}.btn{padding:6px 10px;border-radius:8px}.pri{background:var(--acc);color:var(--accfg)}
+</style></head>
+<body>
+<div class="cap"><div class="logo"><img src="icon.svg">ChatSweep</div><h1 id="h"></h1><p id="p"></p></div>
+<div class="win"><div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url" id="url"></span></div>
+<div class="app"><div class="side" id="side"></div><div class="main"><div class="bubble"></div><div class="bubble a"></div><div class="bubble"></div><div class="bubble a"></div></div></div>
+<div class="cs" id="cs"></div><div id="modal"></div></div>
+<script>
+const n = +(location.hash.slice(1) || 1);
+const titles = ['Trip ideas for Lisbon','Fix my Python import error','Weekly meal plan','Explain quantum tunnelling','Cover letter draft','Regex for emails','Birthday poem for Mum','SQL join question','Summarise this article','Logo color ideas','Workout plan','Test chat 1','Test chat 2','Translate to Spanish'];
+const dates = ['11/29/2026','11/27/2026','11/20/2026','10/30/2026','10/12/2026','9/28/2026','9/14/2026','8/30/2026','8/02/2026','7/19/2026','7/01/2026','6/22/2026','6/10/2026','5/30/2026'];
+const S = {
+ 1:{h:'Select many chats at once',p:'Tick, shift-click or select all. Then delete or archive in one go — no more one-by-one menus.',url:'chatgpt.com',sel:[0,1,2,4,5]},
+ 2:{h:'Filter by age and keyword',p:'"Older than 30 days" or "test" — find exactly the chats you want gone. Pinned and Project chats stay safe.',url:'grok.com',q:'test',days:'30',sel:[11,12],filter:true},
+ 3:{h:'Safe, careful deletes',p:'Type DELETE to confirm. A paced queue checks each chat is really gone, with pause and stop.',url:'chatgpt.com',sel:[3,4,5,6,7],modal:true},
+ 4:{h:'Bulk download your Grok Library',p:'Filter Imagine images and videos by type or date, then save them all to a folder — or clear them out.',url:'grok.com/imagine',lib:true,dark:true},
+ 5:{h:'Export to Markdown, PDF or ZIP',p:'Save one chat or hundreds. Everything happens in your browser — your chats never leave it.',url:'grok.com',sel:[0,2,3],export:true,dark:true},
+}[n];
+document.body.classList.toggle('dark', !!S.dark);
+h.textContent = S.h; p.textContent = S.p; url.textContent = S.url;
+side.innerHTML = '<div class="h">Today</div>' + titles.slice(0, 12).map(t => `<div>${t}</div>`).join('');
+let list = titles.map((t, i) => ({ t, d: dates[i], tag: i === 1 && !S.filter ? 'pinned' : '' }));
+if (S.filter) list = list.filter((x, i) => i >= 11 && i <= 12);
+const cb = on => `<span class="cb ${on ? 'on' : ''}"></span>`;
+const colors = ['#fca5a5,#fcd34d','#93c5fd,#c4b5fd','#6ee7b7,#93c5fd','#f9a8d4,#fdba74','#a5b4fc,#67e8f9','#fde68a,#86efac','#c4b5fd,#f9a8d4','#99f6e4,#a5b4fc'];
+const rows = S.lib
+ ? colors.slice(0, 6).map((c, i) => `<li>${cb(true)}<span class="th" style="background:linear-gradient(135deg,${c})">${i % 3 == 2 ? '<span style="display:grid;place-items:center;height:100%;color:#fff">▶</span>' : ''}</span><span class="t">${['Neon city at dusk','Watercolor fox','Retro robot portrait','Ocean waves loop','Mountain cabin','Cat astronaut','Studio product shot','Aurora timelapse'][i]}</span><span class="d">${dates[i]}</span></li>`).join('')
+ : list.slice(0, 9).map((x, i) => `<li>${cb((S.sel || []).includes(S.filter ? i + 11 : i))}<span class="t">${x.t}</span>${x.tag ? `<span class="tag">${x.tag}</span>` : ''}<span class="d">${x.d}</span></li>`).join('');
+const selCount = S.lib ? 8 : (S.sel || []).length;
+cs.innerHTML = `<div class="panel">
+ <div class="tabs"><span class="${S.lib ? '' : 'on'}">Chats</span><span class="${S.lib ? 'on' : ''}">Library</span></div>
+ ${S.lib ? `<div class="f"><span class="in">Images &amp; videos ▾</span><span>From <span class="in">10/01/2026</span></span><span>To <span class="in">11/30/2026</span></span></div>`
+  : `<div class="f"><span class="in q">${S.q || '<span style="color:#9ca3af">Filter by title keyword</span>'}</span><span>Older than <span class="in">${S.days || '–'}</span> days</span><span>${cb(false)} Include pinned &amp; Project chats</span></div>`}
+ <div class="lh">${cb(S.filter || S.lib)}<span>Select all visible</span><span>${S.lib ? 80 : selCount} selected · ${S.lib ? 80 : list.length} shown</span></div>
+ <ul>${rows}</ul>
+ ${S.modal ? `<div class="prog"><div class="pb"><i style="width:40%"></i></div><span>2/5</span><span>Pause</span><span style="color:var(--red)">Stop</span></div>` : S.lib ? `<div class="prog"><div class="pb"><i style="width:62%"></i></div><span>50/80</span><span>Pause</span><span style="color:var(--red)">Stop</span></div>` : '<div class="status"></div>'}
+ <div class="foot">${S.lib || S.export ? 'Pro · unlimited' : 'Free · 20 of 25 bulk actions left this week'}</div>
+</div>
+<div class="bar"><span class="b">ChatSweep</span><span>Select</span><span>Filter</span>${S.lib || S.url.startsWith('grok') ? '' : '<span>Archive</span>'}<span class="r">Delete</span><span>${S.lib ? 'Download' : 'Export'}</span>${S.lib || S.export ? '' : '<span class="u">Upgrade</span>'}</div>`;
+if (S.modal) modal.innerHTML = `<div class="modal" style="font-size:13px"><div style="background:#fff"><h3>Permanently delete 5 chats?</h3><p>This cannot be undone. Type DELETE to confirm.</p><div class="in" style="margin-bottom:12px">DELETE</div><div class="btns"><span class="btn">Cancel</span><span class="btn pri" style="background:#0f766e;color:#fff">Delete</span></div></div></div>`;
+if (S.export) modal.innerHTML = `<div class="modal cs" style="position:absolute;right:auto;bottom:auto;inset:40px 0 0 0;align-items:center"><div><h3>Export</h3><p>Open chat: save as Markdown or PDF.<br>Selected chats (3): ZIP of Markdown + JSON (Pro).</p><div class="btns"><span class="btn">Cancel</span><span class="btn">Markdown</span><span class="btn">PDF</span><span class="btn pri">ZIP of selected</span></div></div></div>`;
+</script>
+</body></html>

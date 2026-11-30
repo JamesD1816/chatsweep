@@ -1,0 +1,62 @@
+# Manual test checklist
+
+Use **throwaway test accounts** on grok.com and chatgpt.com — never your real history.
+Load the extension unpacked first (SETUP.md step 2). If anything fails, open the ChatSweep popup → "Copy error log" and give it to Claude Code.
+
+Automatic check (fake ChatGPT, no account needed): `npm run build && npm run smoke` → should print `ALL PASSED`.
+
+## On each site (do ChatGPT first, then Grok)
+
+Setup
+- [ ] Create 10 throwaway chats titled "Test 1" … "Test 10" (one short message each).
+- [ ] Pin one of them. On Grok, also create a Project with 1 chat in it. On ChatGPT, create a Project with 1 chat.
+- [ ] Open the site, click **ChatSweep** (bottom-right). The list loads with your chats.
+- [ ] The pinned chat and the Project chat are **not** in the list. Tick "Include pinned & Project chats" → they appear with a tag. Untick it again.
+- [ ] Works in both light and dark theme (switch the site's theme, reopen the panel).
+
+Select & filter
+- [ ] Type `Test` in the keyword box → only test chats show.
+- [ ] Click one checkbox, then shift-click another 4 rows down → 5 selected.
+- [ ] "Select all visible" ticks everything shown; clicking again clears it.
+- [ ] "Older than 1 days" → today's chats disappear from the list.
+
+Archive (ChatGPT only — Grok has no Archive button)
+- [ ] Select 5 → **Archive** → confirm. Progress bar moves ~1 chat every 1–2 s.
+- [ ] Status says "Archive: 5 done". In ChatGPT Settings → Archived chats, the 5 are there.
+- [ ] Popup shows 5 fewer free actions left.
+
+Delete
+- [ ] Select 5 → **Delete**. The Delete button stays greyed out until you type `DELETE`.
+- [ ] Type DELETE → confirm. Press **Pause** midway → it stops; **Resume** → it continues.
+- [ ] Status says "Delete: 5 done". Refresh the site: the chats are gone from the sidebar.
+- [ ] Start another delete and press **Stop** → it stops after the current chat.
+
+Export
+- [ ] Open one chat. **Export → Markdown** downloads a `.md` file with both sides of the conversation.
+- [ ] **Export → PDF** opens a clean page and the print dialog; "Save as PDF" works.
+- [ ] (Free) **ZIP of selected** shows the Upgrade box.
+
+Free limit
+- [ ] Keep archiving/deleting test chats until 25 actions have been used this week (popup shows 0 / 25).
+      Tip: create more throwaway chats, or count what you already used above.
+- [ ] Next Delete/Archive shows "You've used your 25 free bulk actions for this week" + Upgrade.
+- [ ] If you select more than you have left, you're offered "Do N" for the remaining number.
+
+Pro (ExtensionPay test mode, card 4242 4242 4242 4242)
+- [ ] Upgrade → pay → popup shows "Pro", panel footer shows "Pro · unlimited".
+- [ ] ZIP of 3 selected chats downloads; each chat has a `.md` and a `.json`.
+- [ ] Grok: **Library** tab lists your Imagine images/videos. Filter Images / Videos / dates works.
+- [ ] Grok Library: select a few → **Download** → files appear in `Downloads/ChatSweep/Grok Library <date>/`.
+- [ ] Grok Library: select 1 → **Delete** → type DELETE → it disappears from Grok.
+- [ ] ChatGPT: popup → turn on Weekly cleanup with "1 day". Reload chatgpt.com, wait 20 s → chats older than 1 day get archived (pinned/Project untouched).
+
+Safety
+- [ ] Sign out of the site, open the panel → "Please sign in to … first", nothing is deleted.
+- [ ] (Optional) Turn off Wi-Fi mid-delete → it stops after 3 failures and shows "This site changed. An update is coming." Delete stays disabled until you click ↻.
+
+## Not verified yet (important)
+
+I couldn't open the real sites while building, so these site requests are based on how Grok and ChatGPT worked as far as I know, and they still need checking. The list above tests all of them. Flag anything that fails:
+- ChatGPT: list `/backend-api/conversations`, delete/archive `PATCH /backend-api/conversation/<id>`, pinned and Project detection.
+- Grok: list `/rest/app-chat/conversations`, delete `/rest/app-chat/conversations/soft/<id>`, Project detection via `/rest/workspaces`, chat export (`response-node` + `load-responses`).
+- Grok Library: `/rest/media/post/list` + `/rest/media/post/delete`, and `/rest/assets`. **This is the least certain part.**
