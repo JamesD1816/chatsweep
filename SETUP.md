@@ -25,8 +25,8 @@ Other commands: `npm run smoke` (automatic test against a fake ChatGPT, touches 
 2. Turn on **Developer mode** (top-right switch).
 3. Click **Load unpacked** and pick the folder `dist\chatsweep`.
 4. Pin the ChatSweep icon (puzzle piece → pin).
-5. Open grok.com or chatgpt.com (signed in). A **ChatSweep** bar appears bottom-right.
-6. After every `npm run build`, click the ↻ reload arrow on the ChatSweep card in `chrome://extensions`, then refresh the Grok/ChatGPT tab.
+5. Open any supported site, signed in: chatgpt.com, grok.com, claude.ai, gemini.google.com, chat.deepseek.com, perplexity.ai or copilot.microsoft.com. A **ChatSweep** bar appears bottom-right.
+6. After every `npm run build`, click the ↻ reload arrow on the ChatSweep card in `chrome://extensions`, then refresh the AI site's tab.
 
 Then follow **TESTING.md** with throwaway test accounts.
 
@@ -60,7 +60,7 @@ Then follow **TESTING.md** with throwaway test accounts.
    - Data usage: tick **nothing** in the data-type list, then tick the three certification boxes.
    - Privacy policy URL: `https://jamesd1816.github.io/chatsweep/privacy.html`
 5. **Distribution**: Public, all regions. Price: free (payments go through ExtensionPay).
-6. **Submit for review**. Review usually takes 1–7 days. Reviewers may ask why it needs grok.com/chatgpt.com; the justification text covers it.
+6. **Submit for review**. Review usually takes 1–7 days. Reviewers may ask why it needs access to the 7 AI sites; the justification text covers it.
 
 ## 5. Microsoft Edge Add-ons (free)
 
@@ -82,8 +82,8 @@ Then follow **TESTING.md** with throwaway test accounts.
 
 ## 8. When a site changes (it will)
 
-Grok and ChatGPT change their websites often. When ChatSweep shows "This site changed. An update is coming.":
-1. Ask Claude Code: "Grok (or ChatGPT) changed. Open the site, check the network requests, and fix `src/adapters/grok.js` (or `chatgpt.js`)." All site-specific bits are in those two files.
+The AI sites (ChatGPT, Grok, Claude, Gemini, DeepSeek, Perplexity, Copilot) change their websites often. When ChatSweep shows "This site changed. An update is coming.":
+1. Ask Claude Code: "<Site> changed. Open the site, check the network requests, and fix `src/adapters/<site>.js`." All site-specific bits are in `src/adapters/` (one file per site).
 2. Bump `"version"` in `src/manifest.json` (e.g. 1.0.0 → 1.0.1), `npm run build`, upload the new zip in each store.
 
 ## GitHub & website

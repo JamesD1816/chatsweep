@@ -146,13 +146,21 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     $('.use').textContent = p ? 'Pro · unlimited' : `Free · ${await usageLeft()} of ${FREE_LIMIT} bulk actions left this week`;
   }
 
+  // Adapter capability flags (default true): canDelete, canExport. Library actions are unaffected.
+  const NOT_SUPPORTED = `Not supported on ${A.name} yet`;
+  const canDelete = A.canDelete !== false, canExport = A.canExport !== false;
+
   function updateButtons() {
     const lib = S.tab === 'library';
     $('[data-a="archive"]').hidden = lib || !A.canArchive;
     $('[data-a="archive"]').disabled = S.broken || S.busy;
-    $('[data-a="delete"]').disabled = S.broken || S.busy;
-    $('[data-a="export"]').textContent = lib ? 'Download' : 'Export';
-    $('[data-a="export"]').disabled = S.busy || (lib && S.broken);
+    const del = $('[data-a="delete"]'), noDel = !lib && !canDelete;
+    del.disabled = S.broken || S.busy || noDel;
+    del.title = noDel ? NOT_SUPPORTED : '';
+    const exp = $('[data-a="export"]'), noExp = !lib && !canExport;
+    exp.textContent = lib ? 'Download' : 'Export';
+    exp.disabled = S.busy || (lib && S.broken) || noExp;
+    exp.title = noExp ? NOT_SUPPORTED : '';
   }
 
   // ---------- modal ----------
@@ -327,6 +335,8 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     if (S.broken) return status(BROKEN);
     if (S.busy) return;
     const lib = S.tab === 'library';
+    if (!lib && action === 'delete' && !canDelete) return status(NOT_SUPPORTED);
+    if (!lib && action === 'archive' && !A.canArchive) return status(NOT_SUPPORTED);
     if (lib && !(await isPro(true))) return paywall('Grok Library bulk delete is a Pro feature.');
     let items = (lib ? S.media : S.chats).filter(x => S.selected.has(x.id));
     if (!items.length) return status('Tick some items in the list first.');
@@ -380,6 +390,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     openPanel();
     if (S.busy) return;
     if (S.tab === 'library') return downloadLibrary();
+    if (!canExport) return status(NOT_SUPPORTED);
     const openId = A.getOpenChatId();
     const v = await modal({
       title: 'Export',

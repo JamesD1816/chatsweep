@@ -1,11 +1,11 @@
 # Manual test checklist
 
-Use **throwaway test accounts** on grok.com and chatgpt.com — never your real history.
+Use **throwaway test accounts** on each AI site (ChatGPT, Grok, Claude, Gemini, DeepSeek, Perplexity, Copilot) — never your real history.
 Load the extension unpacked first (SETUP.md step 2). If anything fails, open the ChatSweep popup → "Copy error log" and give it to Claude Code.
 
 Automatic check (fake ChatGPT, no account needed): `npm run build && npm run smoke` → should print `ALL PASSED`.
 
-## On each site (do ChatGPT first, then Grok)
+## Full test on ChatGPT and Grok (do ChatGPT first, then Grok)
 
 Setup
 - [ ] Create 10 throwaway chats titled "Test 1" … "Test 10" (one short message each).
@@ -54,9 +54,18 @@ Safety
 - [ ] Sign out of the site, open the panel → "Please sign in to … first", nothing is deleted.
 - [ ] (Optional) Turn off Wi-Fi mid-delete → it stops after 3 failures and shows "This site changed. An update is coming." Delete stays disabled until you click ↻.
 
+## Quick test on the new sites (Claude, Gemini, DeepSeek, Perplexity, Copilot)
+
+Signed in with a throwaway account, on each site:
+- [ ] Click **ChatSweep** → the list loads with your chats.
+- [ ] Keyword box and "Older than N days" filter the list correctly.
+- [ ] Open one chat → **Export → Markdown** and **Export → PDF** work. (Pro) **ZIP of selected** downloads.
+- [ ] Select 1 test chat → **Delete** → type DELETE → it's gone after refreshing the site.
+      **Gemini: Delete is disabled** — check the button is greyed out instead.
+
 ## Not verified yet (important)
 
-I couldn't open the real sites while building, so these site requests are based on how Grok and ChatGPT worked as far as I know, and they still need checking. The list above tests all of them. Flag anything that fails:
+I couldn't open the real sites while building, so these site requests are based on how the sites worked as far as I know, and they still need checking. The list above tests all of them. Flag anything that fails:
 - ChatGPT: list `/backend-api/conversations`, delete/archive `PATCH /backend-api/conversation/<id>`, pinned and Project detection.
 - Grok: list `/rest/app-chat/conversations`, delete `/rest/app-chat/conversations/soft/<id>`, Project detection via `/rest/workspaces`, chat export (`response-node` + `load-responses`).
 - Grok Library: `/rest/media/post/list` + `/rest/media/post/delete`, and `/rest/assets`. **This is the least certain part.**
