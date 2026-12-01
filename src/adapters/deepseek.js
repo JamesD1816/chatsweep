@@ -2,14 +2,30 @@
 // Everything site-specific lives here. If DeepSeek changes, fix this file only.
 // Uses the same same-origin requests the DeepSeek web app makes, with the user's own session token
 // (localStorage "userToken", sent as a Bearer header exactly like the web app does).
+// Delete: POST /chat_session/delete. The site's success reply does not always carry the usual
+// biz_data object, so delete only fails on HTTP errors or a real non-zero code / biz_code.
+// Verify: re-lists ALL chats (same paging as listChats, up to 3 tries ~1.5s apart) and returns true only
+// when the id is absent from a complete, successful list. List errors or a capped list throw; never true on error.
 (() => {
   const BASE = '/api/v0';
   const PAGE = 100; // sessions per list request
   const MAX = 5000; // hard cap on how many chats we list
+  const VERIFY_TRIES = 3;
+  const VERIFY_WAIT = 1500; // ms between verify re-lists
   const AUTH_CODES = new Set([40001, 40002, 40003]); // missing / invalid / expired token
 
-  // id -> { pinned, updated_at } exactly as the server sent them; used as a list cursor when verifying deletes
-  const cursors = new Map();
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // Short body snippet for diagnostics. Anything that looks like a token (24+ char run) is removed.
+  function scrub(text) {
+    return String(text || '')
+      .slice(0, 4000)
+      .replace(/[A-Za-z0-9+/=_-]{24,}/g, '[…]')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200);
+  }
+  // code / biz_code count as "ok" when missing or zero
+  const okCode = c => c == null || c === 0 || c === '0';
 
   const ts = v => v == null ? 0 : typeof v === 'number' ? (v < 1e12 ? v * 1000 : v) : (Date.parse(v) || 0);
   function httpErr(r, what) {
@@ -72,18 +88,25 @@
     return b;
   }
 
-  async function sessionStillReadable(id) {
-    const r = await api('/chat/history_messages?chat_session_id=' + encodeURIComponent(id));
-    if (r.status === 404) return false;
-    if (!r.ok) throw httpErr(r, 'verify');
-    const j = await r.json().catch(() => null);
-    if (!j || typeof j !== 'object') throw shapeErr('verify');
-    if (j.code !== 0) {
-      if (AUTH_CODES.has(j.code)) throw authErr();
-      return false;
+  // Pages through the whole chat list. complete=false when the MAX cap was hit or paging stalled with more left.
+  async function listAll(what) {
+    const sessions = [], seen = new Set();
+    let cur = null, complete = false;
+    while (sessions.length < MAX) {
+      const b = await fetchPage(PAGE, cur, what);
+      let fresh = 0;
+      for (const s of b.chat_sessions) {
+        if (seen.has(s.id)) continue; // "lte" cursor repeats the boundary item
+        seen.add(s.id); fresh++;
+        sessions.push(s);
+      }
+      const more = typeof b.has_more === 'boolean' ? b.has_more : b.chat_sessions.length >= PAGE;
+      if (!more || !b.chat_sessions.length) { complete = true; break; }
+      if (!fresh) break; // site says more but returned nothing new: not complete
+      const last = b.chat_sessions[b.chat_sessions.length - 1];
+      cur = { pinned: !!last.pinned, updated_at: last.updated_at };
     }
-    const b = j.data && j.data.biz_data;
-    return !!(j.data && j.data.biz_code === 0 && b && b.chat_session && b.chat_session.id === id);
+    return { sessions, complete };
   }
 
   window.ChatSweepAdapter = {
@@ -95,49 +118,64 @@
     projectDetection: true, // DeepSeek has no Projects, so none can be missed
 
     async listChats() {
-      const out = [], seen = new Set();
-      let cur = null;
-      while (out.length < MAX) {
-        const b = await fetchPage(PAGE, cur, 'list');
-        let fresh = 0;
-        for (const s of b.chat_sessions) {
-          if (seen.has(s.id)) continue; // "lte" cursor repeats the boundary item
-          seen.add(s.id); fresh++;
-          cursors.set(s.id, { pinned: !!s.pinned, updated_at: s.updated_at });
-          out.push({
-            id: s.id,
-            title: s.title || 'Untitled',
-            created: ts(s.inserted_at),
-            updated: ts(s.updated_at || s.inserted_at),
-            pinned: !!s.pinned,
-            project: false,
-            archived: false,
-          });
-        }
-        const more = typeof b.has_more === 'boolean' ? b.has_more : b.chat_sessions.length >= PAGE;
-        if (!more || !fresh || !b.chat_sessions.length) break;
-        const last = b.chat_sessions[b.chat_sessions.length - 1];
-        cur = { pinned: !!last.pinned, updated_at: last.updated_at };
-      }
-      return out;
+      const { sessions } = await listAll('list');
+      return sessions.map(s => ({
+        id: s.id,
+        title: s.title || 'Untitled',
+        created: ts(s.inserted_at),
+        updated: ts(s.updated_at || s.inserted_at),
+        pinned: !!s.pinned,
+        project: false,
+        archived: false,
+      }));
     },
 
+    // Accepted on HTTP 2xx unless the body carries a real error code. Odd/empty bodies only warn;
+    // verify() is what confirms the chat is actually gone.
     async deleteChat(id) {
-      await call('/chat_session/delete', 'delete', { method: 'POST', body: JSON.stringify({ chat_session_id: id }) });
+      const r = await api('/chat_session/delete', { method: 'POST', body: JSON.stringify({ chat_session_id: id }) });
+      let raw = '';
+      try { raw = await r.text(); } catch { /* body unreadable */ }
+      if (!r.ok) {
+        const snip = scrub(raw);
+        const e = new Error(`delete: HTTP ${r.status}${snip ? ' — ' + snip : ''}`);
+        e.status = r.status;
+        if (r.status === 401 || r.status === 403) e.auth = true;
+        throw e;
+      }
+      let j = null;
+      try { j = raw ? JSON.parse(raw) : null; } catch { j = null; }
+      if (!j || typeof j !== 'object') {
+        if (raw.trim()) console.warn('ChatSweep DeepSeek delete: non-JSON reply —', scrub(raw));
+        return;
+      }
+      if (!okCode(j.code)) {
+        const e = new Error(`delete: site error ${j.code}${j.msg ? ' ' + j.msg : ''}`);
+        if (AUTH_CODES.has(Number(j.code))) e.auth = true;
+        throw e;
+      }
+      const d = j.data;
+      if (d && typeof d === 'object') {
+        if (!okCode(d.biz_code)) throw new Error(`delete: site refused (${d.biz_code}${d.biz_msg ? ' ' + d.biz_msg : ''})`);
+      } else if (d != null) {
+        console.warn('ChatSweep DeepSeek delete: unexpected reply —', scrub(raw));
+      }
     },
 
     archiveChat() { throw new Error('archive: not supported on DeepSeek'); },
 
-    // true only when the chat is gone from the chat list at its own position AND its messages can no longer be read
+    // true only when the id is absent from a complete, successful re-list. List errors throw; never true on error.
     async verify(id, action) {
       if (action !== 'delete') throw new Error(`verify ${action}: not supported on DeepSeek`);
-      const cur = cursors.get(id);
-      if (!cur) throw new Error('verify: chat not in loaded list');
-      const b = await fetchPage(20, cur, 'verify');
-      if (b.chat_sessions.some(s => s.id === id)) return false;
-      if (await sessionStillReadable(id)) return false;
-      cursors.delete(id);
-      return true;
+      for (let i = 0; i < VERIFY_TRIES; i++) {
+        if (i) await sleep(VERIFY_WAIT);
+        const { sessions, complete } = await listAll('verify');
+        if (!sessions.some(s => s.id === id)) {
+          if (!complete) throw new Error('verify: list too long to confirm deletion');
+          return true;
+        }
+      }
+      return false;
     },
 
     getOpenChatId() {
