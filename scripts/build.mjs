@@ -29,4 +29,5 @@ await zip('chatsweep.zip', manifest);
 const ff = structuredClone(manifest);
 ff.background = { scripts: ['vendor/ExtPay.js', 'background.js'] };
 ff.browser_specific_settings = { gecko: { id: 'chatsweep@jamesd1816.github.io', strict_min_version: '115.0', data_collection_permissions: { required: ['none'] } } };
+ff.name = 'ChatSweep: Bulk Delete for Grok & ChatGPT'; // Firefox max 45 chars
 await zip('chatsweep-firefox.zip', ff);
