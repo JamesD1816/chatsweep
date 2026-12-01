@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "ChatSweep – Bulk Delete & Export for ChatGPT, Grok, Claude & more",
+  "name": "ChatSweep – Bulk Delete & Export AI Chats",
   "short_name": "ChatSweep",
-  "version": "1.1.0",
-  "description": "Bulk delete, archive or export chats on ChatGPT, Grok, Claude, Gemini, DeepSeek, Perplexity & Copilot. Bulk download Grok Library.",
+  "version": "1.1.1",
+  "description": "Select many AI chats at once, then export them or safely delete them. Nothing leaves your browser.",
   "permissions": ["storage", "downloads"],
   "host_permissions": ["https://grok.com/*", "https://chatgpt.com/*", "https://claude.ai/*", "https://chat.deepseek.com/*", "https://www.perplexity.ai/*", "https://perplexity.ai/*", "https://gemini.google.com/*", "https://copilot.microsoft.com/*"],
   "background": { "service_worker": "background.js" },

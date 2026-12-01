@@ -1,25 +1,27 @@
 # Chrome Web Store listing
 
-## Title (≤75 chars)
-ChatSweep – Bulk Delete & Export for ChatGPT, Grok, Claude & more
+## Title (≤75 chars — this one is 41)
+ChatSweep – Bulk Delete & Export AI Chats
 
-## Short description (≤132 chars — this one is 130)
-Bulk delete, archive or export chats on ChatGPT, Grok, Claude, Gemini, DeepSeek, Perplexity & Copilot. Bulk download Grok Library.
+## Short description (≤132 chars — this one is 98)
+Select many AI chats at once, then export them or safely delete them. Nothing leaves your browser.
 
 ## Category
 Productivity → Tools
 
 ## Long description
-Clean up your AI chat history in seconds instead of hours — on ChatGPT, Grok, Claude, Gemini, DeepSeek, Perplexity and Copilot.
+Clean up your AI chat history in seconds instead of hours.
 
-Most AI sites only let you delete chats one at a time, or wipe everything at once. ChatSweep adds what's missing: tick the chats you want, then delete, archive or export them together.
+Most AI chat sites only let you delete chats one at a time, or wipe everything at once. ChatSweep adds what's missing: tick the chats you want, then delete, archive or export them together.
+
+Works on: ChatGPT, Grok, Claude, Gemini, DeepSeek, Perplexity and Copilot.
 
 FREE
 • Multi-select: click, shift-click a range, or "select all visible"
 • Filter by keyword in the title, or "older than X days"
-• Bulk archive (ChatGPT) and bulk delete (ChatGPT, Grok, Claude, DeepSeek, Perplexity, Copilot)
+• Bulk delete on every supported site, and bulk archive where the site offers archiving
 • Safe by design: type DELETE to confirm, a paced queue (one chat every 1–2 seconds) with a progress bar, pause and stop, and every chat checked afterwards to make sure it is really gone
-• Pinned chats and Project chats are skipped by default — unlike Grok's own "Delete all", your Project chats stay safe
+• Pinned chats and Project chats are skipped by default, so your Project chats stay safe
 • Export the open chat to Markdown or PDF
 • 25 bulk deletes/archives every 7 days
 
@@ -29,21 +31,12 @@ PRO ($4.99/month or $29.99 once)
 • Grok Library: select all, filter images/videos/date, bulk download to a named folder, bulk delete
 • Weekly auto-cleanup: archive ChatGPT chats older than 30 days
 
-SUPPORTED AIs
-• ChatGPT — delete, archive, export
-• Grok — delete, export, Library (no archive)
-• Claude — delete, export (no archive)
-• Gemini — delete, export (no archive)
-• DeepSeek — delete, export (no archive)
-• Perplexity — delete, export (no archive)
-• Copilot — delete, export (no archive)
-
 PRIVATE BY DESIGN
 • Your chats never leave your browser. No servers, no analytics, no tracking.
 • ChatSweep talks only to the supported AI sites, using your own signed-in session — the same requests the sites make when you click their buttons.
 • Payments are handled by ExtensionPay/Stripe; ChatSweep never sees your card.
 
-If a supported AI site changes, ChatSweep stops and shows "This site changed. An update is coming." — it never deletes anything while in that state.
+If a supported site changes, ChatSweep stops and shows "This site changed. An update is coming." — it never deletes anything while in that state.
 
 ChatSweep is an independent tool and is not affiliated with OpenAI, xAI, Anthropic, Google, DeepSeek, Perplexity or Microsoft.
 
