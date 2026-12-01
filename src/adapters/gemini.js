@@ -6,12 +6,16 @@
 // These RPCs are undocumented and positional (arrays, not named fields), so every parse below is
 // defensive: anything that does not look exactly as expected throws instead of guessing.
 //
-// Supported: list chats, export (Markdown/PDF/ZIP).
-// Not supported: delete (canDelete:false) — the delete RPC (GzXR5e) returns no confirmation, and the
-// only way to "verify" is that the read RPC stops returning turns, which it also does for many other
-// failure modes. We will not report a permanent delete as done when we cannot prove it. Gemini has no archive.
+// Supported: list chats, export (Markdown/PDF/ZIP), delete.
+// Delete uses the delete RPC (GzXR5e, payload [chatId]). It returns no useful confirmation, so a delete
+// only counts as done when verify() re-lists ALL chats (pinned + unpinned, every page) and the id is gone.
+// An empty chat read is NOT treated as proof (the read RPC returns nothing for many failure modes), and
+// a list that errors, hits the cap or stops paging early is treated as "not verified".
+// Gems: list rows carry no reliable Gem marker, so project is always false (projectDetection:false).
+// Gemini has no archive.
 (() => {
-  const RPC = { list: 'MaZiqc', read: 'hNvQHb' };
+  const RPC = { list: 'MaZiqc', read: 'hNvQHb', del: 'GzXR5e' };
+  const VERIFY_TRIES = 3, VERIFY_WAIT = 1500;
   const MAX = 5000; // hard cap on how many chats we list
   const TURNS = 1000; // turns requested per chat read
   const CHAT_ID = /^c_[0-9a-f]{6,}$/i;
@@ -54,7 +58,8 @@
   // ---------- batchexecute ----------
   // Response: ")]}'" then length-prefixed chunks, each one JSON line such as
   // [["wrb.fr","<rpcid>","<payload json>",null,null,null,"generic"],["di",42],...]
-  function parseEnvelope(text, rpcid, what) {
+  // allowNull: a null payload WITHOUT an error code is accepted (some write RPCs answer that way).
+  function parseEnvelope(text, rpcid, what, allowNull) {
     const body = text.replace(/^\)\]\}'\s*/, '');
     let found = null;
     for (const line of body.split('\n')) {
@@ -73,6 +78,7 @@
     if (typeof found[2] !== 'string') {
       // null payload = RPC rejected; an error code sits at index 5, e.g. [7] permission / [16] unauthenticated
       const code = Array.isArray(found[5]) ? found[5][0] : found[5];
+      if (allowNull && found[2] == null && code == null) return null;
       const e = new Error(`${what}: site refused${code != null ? ` (${code})` : ''}`);
       if (code === 16 || code === 7) e.auth = true;
       throw e;
@@ -80,7 +86,7 @@
     try { return JSON.parse(found[2]); } catch { throw shapeErr(what); }
   }
 
-  async function rpc(rpcid, payload, what, retry = true) {
+  async function rpc(rpcid, payload, what, retry = true, allowNull = false) {
     const c = await context(!retry);
     const q = new URLSearchParams({
       rpcids: rpcid,
@@ -102,9 +108,9 @@
       body: body.toString(),
     });
     // A stale "at" token gives 400/401: refresh it once and retry.
-    if ((r.status === 400 || r.status === 401) && retry) { ctx = null; return rpc(rpcid, payload, what, false); }
+    if ((r.status === 400 || r.status === 401) && retry) { ctx = null; return rpc(rpcid, payload, what, false, allowNull); }
     if (!r.ok) throw httpErr(r, what);
-    return parseEnvelope(await r.text(), rpcid, what);
+    return parseEnvelope(await r.text(), rpcid, what, allowNull);
   }
 
   // ---------- list ----------
@@ -129,18 +135,33 @@
     return { rows, next };
   }
 
-  async function listFilter(pinnedFlag, what) {
+  // strict: used by verify. Throws instead of returning a list that may be partial
+  // (cap reached, paging loop, or "more pages" with an empty page).
+  async function listFilter(pinnedFlag, what, strict) {
     const out = [], seenTokens = new Set();
     let token = null;
-    while (out.length < MAX) {
+    for (;;) {
+      if (out.length >= MAX) { if (strict) throw new Error(`${what}: too many chats to check the full list`); break; }
       const page = parseListPage(await rpc(RPC.list, [13, token, [pinnedFlag, null, 1]], what), what);
       out.push(...page.rows);
-      if (!page.next || !page.rows.length || seenTokens.has(page.next)) break;
+      if (!page.next) break;
+      if (!page.rows.length || seenTokens.has(page.next)) { if (strict) throw new Error(`${what}: list paging stopped early`); break; }
       seenTokens.add(page.next);
       token = page.next;
     }
     return out;
   }
+
+  // Ids from the last full listChats(), used to spot a suspiciously empty list during verify.
+  let known = new Set();
+
+  async function listAllIds(strict) {
+    const pinned = await listFilter(1, 'list pinned', strict);
+    const rest = await listFilter(0, 'list', strict);
+    return { pinned, rest };
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   function toChat(row, pinned) {
     if (typeof row[1] !== 'string' && row[1] != null) throw shapeErr('list item');
@@ -206,14 +227,14 @@
     id: 'gemini',
     name: 'Gemini',
     canArchive: false, // Gemini has no archive
-    canDelete: false, // see top of file: delete cannot be verified reliably
+    canDelete: true, // verified by re-listing all chats, see top of file
     canExport: true,
     projectDetection: false, // Gemini chat rows carry no reliable project/Gem marker
 
     async listChats() {
       // The web app lists pinned and unpinned chats with separate calls (filter flag 1 / 0).
-      const pinned = await listFilter(1, 'list pinned');
-      const rest = await listFilter(0, 'list');
+      const { pinned, rest } = await listAllIds(false);
+      known = new Set([...pinned, ...rest].map(r => r[0]));
       const out = [], seen = new Set();
       for (const [rows, isPinned] of [[pinned, true], [rest, false]]) {
         for (const row of rows) {
@@ -226,9 +247,37 @@
       return out;
     },
 
-    deleteChat() { throw new Error('delete: not supported on Gemini yet'); },
+    async deleteChat(id) {
+      if (!CHAT_ID.test(id)) throw new Error('delete: bad chat id');
+      // Throws on HTTP errors, "er" envelopes and rejected RPCs (auth codes 7/16 set e.auth).
+      // The answer carries no confirmation; verify() is what proves the delete.
+      await rpc(RPC.del, [id], 'delete', true, true);
+    },
     archiveChat() { throw new Error('archive: not supported on Gemini'); },
-    verify(id, action) { throw new Error(`verify ${action}: not supported on Gemini`); },
+
+    // Returns true only when a complete, successful list of all chats no longer contains id.
+    // Never returns true on error; rethrows the last error (keeps e.auth / e.status) if every try failed.
+    async verify(id, action) {
+      if (action !== 'delete') throw new Error(`verify ${action}: not supported on Gemini`);
+      let lastErr = null;
+      for (let i = 0; i < VERIFY_TRIES; i++) {
+        if (i) await sleep(VERIFY_WAIT);
+        try {
+          const { pinned, rest } = await listAllIds(true);
+          const ids = new Set([...pinned, ...rest].map(r => r[0]));
+          if (ids.has(id)) { lastErr = null; continue; } // still listed: maybe not propagated yet
+          // An empty list while we know of other chats looks like a failed read, not a delete.
+          if (!ids.size && [...known].some(k => k !== id)) { lastErr = new Error('verify delete: chat list came back empty'); continue; }
+          known.delete(id);
+          return true;
+        } catch (e) {
+          if (e.auth) throw e;
+          lastErr = e;
+        }
+      }
+      if (lastErr) throw lastErr;
+      return false;
+    },
 
     getOpenChatId() {
       const m = location.pathname.match(/\/app\/([0-9a-f]{6,})/i);

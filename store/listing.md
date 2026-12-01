@@ -33,7 +33,7 @@ SUPPORTED AIs
 • ChatGPT — delete, archive, export
 • Grok — delete, export, Library (no archive)
 • Claude — delete, export (no archive)
-• Gemini — export only (delete not supported yet; no archive)
+• Gemini — delete, export (no archive)
 • DeepSeek — delete, export (no archive)
 • Perplexity — delete, export (no archive)
 • Copilot — delete, export (no archive)

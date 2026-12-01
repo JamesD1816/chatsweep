@@ -19,7 +19,7 @@
 <li><b>ChatGPT</b> (chatgpt.com) — delete, archive, export, weekly auto-archive</li>
 <li><b>Grok</b> (grok.com) — delete, export, Library download &amp; delete. No archive.</li>
 <li><b>Claude</b> (claude.ai) — delete, export. No archive.</li>
-<li><b>Gemini</b> (gemini.google.com) — export only. Delete not supported yet; no archive.</li>
+<li><b>Gemini</b> (gemini.google.com) — delete, export. No archive.</li>
 <li><b>DeepSeek</b> (chat.deepseek.com) — delete, export. No archive.</li>
 <li><b>Perplexity</b> (perplexity.ai) — delete, export. No archive.</li>
 <li><b>Copilot</b> (copilot.microsoft.com) — delete, export. No archive.</li>
@@ -51,7 +51,7 @@
 <details><summary>Why is it slow on purpose?</summary><p>ChatSweep handles one chat every 1–2 seconds so the sites don't rate-limit or flag your account, and so each chat can be checked after it's removed.</p></details>
 <details><summary>Will it touch my Grok Project chats?</summary><p>Not by default. Grok's own “Delete all” removes Project chats too; ChatSweep hides them from the list unless you choose to include them.</p></details>
 <details><summary>Why is Archive only on ChatGPT?</summary><p>Grok, Claude, Gemini, DeepSeek, Perplexity and Copilot have no archive feature of their own, so on those sites you can delete or export.</p></details>
-<details><summary>Why can't I delete on Gemini?</summary><p>Gemini doesn't confirm whether a delete worked, so ChatSweep can't check that a chat is really gone. Rather than report a delete it can't verify, ChatSweep only lists and exports Gemini chats for now.</p></details>
+<details><summary>How does ChatSweep check deletes on Gemini?</summary><p>Gemini doesn't confirm a delete, so after each one ChatSweep reloads your full chat list (pinned and unpinned) and only counts the chat as deleted once it's no longer there. If the list can't be loaded completely, the chat is reported as failed, not deleted. Chats made with a Gem aren't marked in the list, so check before deleting them.</p></details>
 <details><summary>It says “This site changed. An update is coming.”</summary><p>The AI site changed how it works. ChatSweep stops and won't delete anything until it's updated. Updates usually ship within a few days.</p></details>
 <details><summary>How do I cancel Pro?</summary><p>Click the ChatSweep icon → “Manage subscription”. You can cancel any time.</p></details>
 <details><summary>Is ChatSweep made by OpenAI, xAI or another AI company?</summary><p>No. It's an independent tool and isn't affiliated with any of them.</p></details>

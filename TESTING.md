@@ -61,7 +61,9 @@ Signed in with a throwaway account, on each site:
 - [ ] Keyword box and "Older than N days" filter the list correctly.
 - [ ] Open one chat → **Export → Markdown** and **Export → PDF** work. (Pro) **ZIP of selected** downloads.
 - [ ] Select 1 test chat → **Delete** → type DELETE → it's gone after refreshing the site.
-      **Gemini: Delete is disabled** — check the button is greyed out instead.
+      **Gemini:** Delete should now work. Delete one throwaway chat and confirm it disappears from
+      ChatSweep's list and from Gemini's own sidebar after refreshing. (Each Gemini delete takes a few
+      seconds longer because ChatSweep re-loads the whole chat list to check it.)
 
 ## Not verified yet (important)
 
@@ -69,3 +71,4 @@ I couldn't open the real sites while building, so these site requests are based 
 - ChatGPT: list `/backend-api/conversations`, delete/archive `PATCH /backend-api/conversation/<id>`, pinned and Project detection.
 - Grok: list `/rest/app-chat/conversations`, delete `/rest/app-chat/conversations/soft/<id>`, Project detection via `/rest/workspaces`, chat export (`response-node` + `load-responses`).
 - Grok Library: `/rest/media/post/list` + `/rest/media/post/delete`, and `/rest/assets`. **This is the least certain part.**
+- Gemini: delete RPC `GzXR5e` with payload `[chatId]`, verified by re-listing chats (`MaZiqc`, pinned + unpinned).

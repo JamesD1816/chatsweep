@@ -9,7 +9,7 @@ Chrome/Edge/Firefox extension (Manifest V3): bulk delete, archive and export for
 | ChatGPT (chatgpt.com) | ✓ | ✓ | ✓ | Weekly auto-archive (Pro) |
 | Grok (grok.com) | ✓ | – | ✓ | Library download/delete (Pro) |
 | Claude (claude.ai) | ✓ | – | ✓ | |
-| Gemini (gemini.google.com) | not supported | – | ✓ | Delete can't be verified, so it's off |
+| Gemini (gemini.google.com) | ✓ | – | ✓ | Delete verified by re-checking the chat list; Gem chats not marked |
 | DeepSeek (chat.deepseek.com) | ✓ | – | ✓ | |
 | Perplexity (perplexity.ai) | ✓ | – | ✓ | Space threads treated like Projects |
 | Copilot (copilot.microsoft.com) | ✓ | – | ✓ | |
