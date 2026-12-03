@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatSweep – Auto Clean rules</title>
+<style>
+  :root{--bg:#fff;--fg:#1d1f23;--mut:#6b7280;--bd:#e3e5e8;--hov:#f3f4f6;--acc:#0f766e;--accfg:#fff;--red:#b42318;--card:#fafafa}
+  @media (prefers-color-scheme:dark){:root{--bg:#1f2125;--fg:#eceef1;--mut:#9aa0a8;--bd:#34373d;--hov:#2a2d32;--acc:#2dd4bf;--accfg:#05201d;--red:#f97066;--card:#25282d}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:680px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:6px}header img{width:32px;height:32px}
+  h1{font-size:20px;margin:0}h2{font-size:15px;margin:26px 0 8px}
+  .mut{color:var(--mut)}
+  button{font:inherit;cursor:pointer;border-radius:8px;padding:7px 12px;border:1px solid var(--bd);background:none;color:var(--fg)}
+  button:hover:not(:disabled){background:var(--hov)}button:disabled{opacity:.45;cursor:not-allowed}
+  .pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:600}.pri:hover:not(:disabled){background:var(--acc);filter:brightness(1.08)}
+  .danger{color:var(--red)}
+  .lock{border:1px solid var(--acc);border-radius:12px;padding:14px 16px;margin:18px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .lock b{display:block}.lock .grow{flex:1;min-width:220px}
+  .locked .gated{opacity:.5;pointer-events:none;user-select:none}
+  label{display:flex;gap:8px;align-items:center}
+  .toggle{padding:12px 14px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  li{display:flex;gap:10px;align-items:center;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;background:var(--card)}
+  li .d{flex:1}li.off .d{opacity:.55}
+  .kind{font-size:11px;border:1px solid var(--bd);border-radius:5px;padding:0 5px;color:var(--mut);margin-right:6px}
+  .kind.p{border-color:var(--acc);color:var(--acc)}
+  form{border:1px solid var(--acc);border-radius:12px;padding:16px;margin-top:12px;display:flex;flex-direction:column;gap:12px}
+  input[type=number],input[type=text],select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:7px;padding:6px 8px}
+  input[type=text]{width:100%}input[type=number]{width:80px}
+  .sites{display:flex;flex-wrap:wrap;gap:4px 14px}
+  .row{display:flex;gap:8px;justify-content:flex-end}
+  .err{color:var(--red);min-height:1em}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icons/48.png" alt=""><h1>Auto Clean</h1><span class="mut" id="plan" style="margin-left:auto"></span></header>
+  <p class="mut">Set rules once, then press <b>Auto Clean</b> on the ChatSweep bar of any supported AI site. You always see exactly which chats will be deleted, and nothing is deleted until you click Delete. Protect rules always win over delete rules.</p>
+
+  <div class="lock" id="lock" hidden>
+    <div class="grow"><b>Auto Clean is a Pro feature</b><span class="mut">Available with ChatSweep Pro, monthly or lifetime. You can look around, but rules can't be saved or run on the free plan.</span></div>
+    <button class="pri" id="upgrade">Upgrade</button><button id="login">Already paid? Log in</button>
+  </div>
+
+  <div class="gated">
+    <label class="toggle"><input type="checkbox" id="autoRun"> <span><b>Clean automatically when I open this site</b><br><span class="mut">When you open a supported AI site and your rules match some chats, ChatSweep shows the preview for you. It still waits for your click before deleting.</span></span></label>
+
+    <h2>Rules</h2>
+    <ul id="rules"></ul>
+    <p class="mut" id="empty">No rules yet. Add one below. A good start: protect pinned chats, then delete chats older than 90 days.</p>
+    <div style="margin-top:12px"><button class="pri" id="add">+ Add rule</button></div>
+
+    <form id="form" hidden>
+      <label>Rule type <select id="type"></select></label>
+      <label data-for="olderThan">Delete chats not updated in <input type="number" id="days" min="1" value="90"> days</label>
+      <label data-for="keepNewest">Keep the newest <input type="number" id="n" min="1" value="50"> chats, delete older ones <span class="mut">(protected chats don't count)</span></label>
+      <div data-for="titleHas protect">
+        <div id="wordsLabel">Title contains any of these words (comma separated)</div>
+        <input type="text" id="words" placeholder="e.g. test, scratch, temp">
+      </div>
+      <div data-for="protect" class="sites">
+        <label><input type="checkbox" id="pinned"> Pinned / starred chats</label>
+        <label><input type="checkbox" id="project"> Chats in Projects</label>
+      </div>
+      <div>
+        <div>Sites</div>
+        <div class="sites"><label><input type="checkbox" id="allSites" checked> All supported sites</label></div>
+        <div class="sites" id="sites"></div>
+      </div>
+      <div class="err" id="err"></div>
+      <div class="row"><button type="button" id="cancel">Cancel</button><button type="submit" class="pri">Save rule</button></div>
+    </form>
+  </div>
+
+  <h2>How to run it</h2>
+  <p class="mut">Open ChatGPT, Claude, Gemini, Copilot, DeepSeek, Grok or Perplexity, then press <b>Auto Clean</b> on the ChatSweep bar (or <b>Run Auto Clean</b> in the toolbar popup). If the site supports export, you can export the chats to a ZIP before deleting.</p>
+</main>
+<script src="rules.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

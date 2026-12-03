@@ -26,6 +26,22 @@
   };
   $('days').onchange = save;
 
+  // ---------- Auto Clean ----------
+  const ac = await self.ChatSweepRules.load();
+  const on = ac.rules.filter(r => r.enabled).length;
+  $('acTag').textContent = pro ? '' : '(Pro) 🔒';
+  if (pro) $('acInfo').textContent = on ? `${on} rule${on > 1 ? 's' : ''} on${ac.autoRun ? ' · runs when you open a site' : ''}.` : 'No rules yet. Add some with Edit rules.';
+  $('acRules').onclick = () => { send({ type: 'openOptions' }); window.close(); };
+  $('acRun').onclick = async () => {
+    if (!pro) return send({ type: 'upgrade' });
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const r = tab && await chrome.tabs.sendMessage(tab.id, { type: 'autoClean' });
+      if (!r || !r.ok) throw new Error('no reply');
+      window.close();
+    } catch { $('acMsg').textContent = 'Open a supported AI chat site in this tab first.'; }
+  };
+
   $('copylog').textContent = `Copy error log (${errorLog.length})`;
   $('copylog').onclick = async () => {
     await navigator.clipboard.writeText(JSON.stringify(errorLog, null, 2));

@@ -84,6 +84,38 @@ await cs('[data-f="q"]').fill('');
 await cs('[data-f="days"]').fill('30');
 check((await cs('ul li .t').allTextContents()).length === 10, 'older-than-30-days filter (chats 30-39)');
 
+// Auto Clean: locked for free users
+await cs('[data-f="days"]').fill('');
+await cs('[data-a="autoclean"]').click();
+check(await cs('.modal h3', { hasText: 'ChatSweep Pro' }).isVisible(), 'Auto Clean shows paywall for free users');
+await cs('.modal button', { hasText: 'Not now' }).click();
+
+// Auto Clean as Pro: protect wins, platform-limited rule ignored, preview + cancel + confirm
+const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
+await sw.evaluate(() => Promise.all([
+  // a key makes ExtPay try the (blocked) server, so the background falls back to this cached Pro status
+  chrome.storage.local.set({ proCache: { paid: true, at: Date.now() }, extensionpay_api_key: 'test' }),
+  chrome.storage.sync.set({ extensionpay_api_key: 'test', autoClean: { autoRun: false, rules: [
+    { id: 'p', type: 'protect', words: ['chat 35'], pinned: true, project: true },
+    { id: 'o', type: 'olderThan', days: 30 },
+    { id: 'c', type: 'titleHas', words: ['chat 1'], platforms: ['claude'] },
+    { id: 'x', type: 'keepNewest', n: 1, enabled: false },
+  ] } }),
+]));
+await cs('[data-a="autoclean"]').click();
+const acTitle = cs('.modal h3', { hasText: 'Auto Clean: delete 9 chats' });
+check(await acTitle.waitFor({ timeout: 10000 }).then(() => true, () => false), 'preview shows 9 chats (10 old, 1 protected)');
+const rows = await cs('.modal .ml .t').allTextContents();
+check(rows.length === 9 && !rows.includes('Test chat 35'), 'preview lists exactly the 9, protected chat not listed');
+check(await cs('.modal button', { hasText: 'Export before deleting' }).isVisible(), 'Export before deleting offered');
+await cs('.modal button', { hasText: 'Cancel' }).click();
+check(await statusIs(/Nothing was deleted/) && chats.filter(c => !c.visible).length === 2, 'cancel deletes nothing');
+await cs('[data-a="autoclean"]').click();
+await acTitle.waitFor({ timeout: 10000 });
+await cs('.modal button', { hasText: 'Delete 9 chats' }).click();
+check(await statusIs(/Auto Clean: 9 done/, 60000), 'Auto Clean deleted 9 and verified');
+check(chats.filter(c => !c.visible).length === 11 && chats.find(c => c.title === 'Test chat 35').visible, 'server state: 11 deleted, protected chat kept');
+
 // broken site: list returns unexpected shape -> banner, delete disabled
 broken = true;
 await cs('[data-a="refresh"]').click();

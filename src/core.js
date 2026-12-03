@@ -84,6 +84,11 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
 .status{padding:4px 12px;color:var(--mut);min-height:22px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center}
 .modal>div{width:360px;padding:18px}.modal h3{margin:0 0 8px;font-size:15px;font-weight:650}.modal p{margin:0 0 12px;color:var(--mut);white-space:pre-line}
+.modal>div.wide{width:460px;max-width:94vw}
+.ml{max-height:260px;overflow:auto;border:1px solid var(--bd);border-radius:8px;margin:0 0 12px;padding:4px}
+.ml div{display:flex;gap:8px;padding:3px 6px;border-radius:6px}.ml div:nth-child(odd){background:var(--hov)}
+.ml .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ml .d{color:var(--mut);font-size:12px;white-space:nowrap}
+.pri.del{background:var(--red);color:#fff!important}
 .modal input{width:100%;margin-bottom:12px}.mb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 [hidden]{display:none!important}
 </style>
@@ -111,11 +116,11 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
   <span class="bb">
    <button data-a="select">Select</button><button data-a="filter">Filter</button>
    <button data-a="archive">Archive</button><button data-a="delete" class="danger">Delete</button>
-   <button data-a="export">Export</button><button data-a="upgrade" class="up">Upgrade</button>
+   <button data-a="export">Export</button><button data-a="autoclean" title="Delete chats by your Auto Clean rules (Pro)">Auto Clean</button><button data-a="upgrade" class="up">Upgrade</button>
   </span>
  </div>
 </div>
-<div class="modal" hidden><div><h3></h3><p></p><input type="text" hidden><div class="mb"></div></div></div>`;
+<div class="modal" hidden><div><h3></h3><p></p><div class="ml" hidden></div><input type="text" hidden><div class="mb"></div></div></div>`;
 
   const $ = s => root.querySelector(s);
   const panel = $('.panel'), list = $('ul'), banner = $('.banner');
@@ -143,6 +148,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
   async function refreshUsage() {
     const p = await isPro();
     $('[data-a="upgrade"]').hidden = p;
+    $('[data-a="autoclean"]').textContent = p ? 'Auto Clean' : 'Auto Clean 🔒';
     $('.use').textContent = p ? 'Pro · unlimited' : `Free · ${await usageLeft()} of ${FREE_LIMIT} bulk actions left this week`;
   }
 
@@ -157,6 +163,9 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     const del = $('[data-a="delete"]'), noDel = !lib && !canDelete;
     del.disabled = S.broken || S.busy || noDel;
     del.title = noDel ? NOT_SUPPORTED : '';
+    const ac = $('[data-a="autoclean"]');
+    ac.hidden = lib || !canDelete;
+    ac.disabled = S.broken || S.busy;
     const exp = $('[data-a="export"]'), noExp = !lib && !canExport;
     exp.textContent = lib ? 'Download' : 'Export';
     exp.disabled = S.busy || (lib && S.broken) || noExp;
@@ -164,16 +173,24 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
   }
 
   // ---------- modal ----------
-  function modal({ title, text, input, buttons }) {
+  // list: optional rows [{ t, d }] shown in a scrolling box (Auto Clean preview).
+  function modal({ title, text, input, buttons, list }) {
     const m = $('.modal');
     m.querySelector('h3').textContent = title;
     m.querySelector('p').textContent = text || '';
+    const ml = m.querySelector('.ml'); ml.textContent = ''; ml.hidden = !list;
+    m.firstElementChild.classList.toggle('wide', !!list);
+    for (const row of list || []) {
+      const d = document.createElement('div'), t = document.createElement('span'), w = document.createElement('span');
+      t.className = 't'; t.textContent = t.title = row.t; w.className = 'd'; w.textContent = row.d || '';
+      d.append(t, w); ml.append(d);
+    }
     const inp = m.querySelector('input');
     inp.hidden = !input; inp.value = ''; inp.placeholder = input ? `Type ${input}` : '';
     const mb = m.querySelector('.mb'); mb.textContent = '';
     m.hidden = false;
     return new Promise(res => {
-      const done = v => { m.hidden = true; res(v); };
+      const done = v => { m.hidden = true; ml.textContent = ''; res(v); };
       for (const [label, value, cls] of buttons) {
         const b = document.createElement('button');
         b.textContent = label; if (cls) b.className = cls;
@@ -187,7 +204,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
   async function paywall(reason) {
     const v = await modal({
       title: 'ChatSweep Pro',
-      text: `${reason}\n\nPro: unlimited bulk actions, ZIP export, Grok Library download & delete, weekly auto-archive.\n$4.99/month or $29.99 once.`,
+      text: `${reason}\n\nPro: unlimited bulk actions, Auto Clean rules, ZIP export, Grok Library download & delete, weekly auto-archive.\n$4.99/month or $29.99 once.`,
       buttons: [['Not now', ''], ['Upgrade', 'up', 'pri']],
     });
     if (v === 'up') send({ type: 'upgrade' });
@@ -409,10 +426,10 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     } catch (e) { logError('export', e); status(e.auth ? `Please sign in to ${A.name}.` : 'Export failed. ' + BROKEN); }
   }
 
-  async function exportZip() {
-    if (!(await isPro(true))) return paywall('Bulk export to ZIP is a Pro feature.');
-    const items = S.chats.filter(c => S.selected.has(c.id));
-    if (!items.length) return status('Tick some chats first.');
+  // Returns how many chats were exported (0 on failure or paywall).
+  async function exportZip(items = S.chats.filter(c => S.selected.has(c.id))) {
+    if (!(await isPro(true))) { paywall('Bulk export to ZIP is a Pro feature.'); return 0; }
+    if (!items.length) { status('Tick some chats first.'); return 0; }
     S.busy = true; S.stopped = false; updateButtons();
     const zip = new JSZip(), names = new Set();
     let ok = 0;
@@ -431,10 +448,83 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
       await sleep(400 + Math.random() * 400);
     }
     S.busy = false; updateButtons();
-    if (!ok) return status('Export failed. ' + BROKEN);
+    if (!ok) { status('Export failed. ' + BROKEN); return 0; }
     saveBlob(await zip.generateAsync({ type: 'blob' }), `ChatSweep ${A.name} ${today()}.zip`);
     status(`Exported ${ok} of ${items.length} chats.`);
+    return ok;
   }
+
+  // ---------- Auto Clean (Pro): user rules (chrome.storage.sync, see rules.js) -> preview -> confirm -> delete ----------
+  // Never deletes without a click on the preview. auto=true is the "when I open this site" run: it stays quiet
+  // unless there is something to delete, and "Not now" snoozes it for this site for 12 hours.
+  const R = window.ChatSweepRules, SNOOZE = 12 * 3600e3;
+  async function autoClean(auto) {
+    if (!R) return;
+    if (!auto) openPanel();
+    const quiet = msg => { if (!auto) status(msg); };
+    if (S.busy || !$('.modal').hidden) return quiet('Busy. Wait for the current job to finish.');
+    if (!canDelete) return quiet(NOT_SUPPORTED);
+    if (S.broken) return quiet(BROKEN);
+    if (!(await isPro(true))) return auto ? undefined : paywall('Auto Clean is a Pro feature. Set your own rules once, then clean any AI chat site in one click.');
+    const rules = (await R.load()).rules.filter(r => r.enabled && R.appliesTo(r, A.id));
+    if (!rules.some(r => r.type !== 'protect')) {
+      if (auto) return;
+      const v = await modal({ title: 'Auto Clean', text: `You have no delete rules turned on for ${A.name} yet.`, buttons: [['Close', ''], ['Set up rules', 'opt', 'pri']] });
+      if (v === 'opt') send({ type: 'openOptions' });
+      return;
+    }
+    quiet('Auto Clean: reading your chats…');
+    let chats;
+    try { chats = await A.listChats(); }
+    catch (e) {
+      if (auto) return logError('autoclean', e);
+      if (e.auth) { setBanner(`Please sign in to ${A.name} first.`, true); status(''); return logError('autoclean', e); }
+      return setBroken(e);
+    }
+    S.chats = chats; S.loaded.chats = true; render();
+    const p = R.plan(chats, rules, A.id);
+    const kept = p.protectedCount ? ` ${p.protectedCount} protected chat${p.protectedCount > 1 ? 's are' : ' is'} kept.` : '';
+    if (!p.del.length) return quiet(`Auto Clean: nothing to delete on ${A.name}.${kept}`);
+    if (auto) openPanel();
+    status('');
+    const items = p.del.map(x => x.chat), n = items.length, s = n > 1 ? 's' : '';
+    const rows = p.del.map(({ chat, reasons }) => ({ t: chat.title, d: `${fmtDate(chat.updated) || 'no date'} · ${reasons.join(', ')}` }));
+    let note = '';
+    for (;;) {
+      const v = await modal({
+        title: `Auto Clean: delete ${n} chat${s} on ${A.name}?`,
+        text: `${n} chat${s} match${s ? '' : 'es'} your rules and will be permanently deleted.${kept}${note}\nThis cannot be undone.`,
+        list: rows,
+        buttons: [[auto ? 'Not now' : 'Cancel', ''], ...(canExport && !note ? [['Export before deleting', 'exp']] : []), [`Delete ${n} chat${s}`, 'ok', 'pri del']],
+      });
+      if (v === 'exp') {
+        const ok = await exportZip(items);
+        note = ok ? `\nExported ${ok} of ${n} to a ZIP in your Downloads.` : '\nExport did not finish, so nothing was exported.';
+        continue;
+      }
+      if (v !== 'ok') {
+        status('Auto Clean cancelled. Nothing was deleted.');
+        if (auto) { const sn = (await get('acSnooze')) || {}; sn[A.id] = Date.now(); await set('acSnooze', sn); }
+        return;
+      }
+      break;
+    }
+    if (S.broken || S.busy) return status(S.broken ? BROKEN : 'Busy. Nothing was deleted.');
+    S.selected.clear();
+    return runQueue(items, 'Auto Clean', c => A.deleteChat(c.id), c => A.verify(c.id, 'delete'), false);
+  }
+  async function autoCleanOnOpen() {
+    if (!R || !canDelete) return;
+    if (!(await R.load()).autoRun) return;
+    if (Date.now() - (((await get('acSnooze')) || {})[A.id] || 0) < SNOOZE) return;
+    autoClean(true);
+  }
+  // "Run Auto Clean" from the toolbar popup
+  chrome.runtime.onMessage.addListener((m, sender, reply) => {
+    if (sender.id !== chrome.runtime.id || !m || m.type !== 'autoClean') return;
+    autoClean(false);
+    reply({ ok: true });
+  });
 
   async function downloadLibrary() {
     if (!(await isPro(true))) return paywall('Grok Library bulk download is a Pro feature.');
@@ -474,6 +564,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
       case 'archive': bulk('archive'); break;
       case 'delete': bulk('delete'); break;
       case 'export': exportMenu(); break;
+      case 'autoclean': autoClean(false); break;
       case 'upgrade': send({ type: 'upgrade' }); break;
       case 'refresh': if (!S.busy) { S.broken = false; setBanner(''); updateButtons(); load(); } break;
       case 'pause': S.paused = !S.paused; b.textContent = S.paused ? 'Resume' : 'Pause'; break;
@@ -498,7 +589,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
 
   // ---------- scheduled cleanup (Pro, archive only, while a tab is open) ----------
   async function scheduled() {
-    if (!A.canArchive || S.busy || S.broken) return;
+    if (!A.canArchive || S.busy || S.broken || !$('.modal').hidden) return;
     const s = await get('schedule');
     if (!s || !s.enabled) return;
     const last = (await get('scheduleLast')) || {};
@@ -514,6 +605,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     status(`Weekly cleanup: archiving ${items.length} chats older than ${s.days || 30} days…`);
     await runQueue(items, 'Weekly archive', c => A.archiveChat(c.id), c => A.verify(c.id, 'archive'), false);
   }
+  setTimeout(autoCleanOnOpen, 6000);
   setTimeout(scheduled, 15000);
   setInterval(scheduled, 3600e3);
 })();

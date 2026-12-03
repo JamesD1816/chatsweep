@@ -65,6 +65,17 @@ Signed in with a throwaway account, on each site:
       ChatSweep's list and from Gemini's own sidebar after refreshing. (Each Gemini delete takes a few
       seconds longer because ChatSweep re-loads the whole chat list to check it.)
 
+## Auto Clean (v1.2.0, Pro)
+
+Use a test Chrome profile and an account with throwaway chats.
+- [ ] Free plan: the bar shows **Auto Clean 🔒**; clicking it shows the Pro upgrade box. The rules page (popup → **Edit rules**) is greyed out with an Upgrade button.
+- [ ] Pro: popup → **Edit rules** → add *Protect* (a word in one test chat's title, plus pinned), and *Delete chats older than X days* limited to one site. Rules survive closing and reopening the page.
+- [ ] On that site press **Auto Clean**: the preview lists exactly the chats you expect, with a count; the protected chat is not listed. **Cancel** deletes nothing.
+- [ ] **Export before deleting** downloads a ZIP, then the same preview comes back. **Delete N chats** deletes them; refresh the site to confirm.
+- [ ] On a site the rule doesn't cover, Auto Clean says nothing to delete (or asks you to set up rules).
+- [ ] Turn on **Clean automatically when I open this site**, reload the site: after ~6 s the preview opens by itself and still waits for your click. **Not now** stops it asking on that site for 12 hours.
+- [ ] Popup → **Run Auto Clean** on a supported site opens the same preview; on any other tab it says to open a supported site.
+
 ## Not verified yet (important)
 
 I couldn't open the real sites while building, so these site requests are based on how the sites worked as far as I know, and they still need checking. The list above tests all of them. Flag anything that fails:

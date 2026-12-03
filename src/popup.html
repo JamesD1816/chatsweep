@@ -27,6 +27,12 @@
   <div style="margin-top:6px"><button class="link" id="login">Already paid? Log in</button></div>
 </section>
 <section>
+  <b>Auto Clean</b> <span class="mut" id="acTag">(Pro)</span>
+  <div class="mut" id="acInfo">Delete AI chats by your own rules, with a preview first.</div>
+  <div style="display:flex;gap:6px;margin-top:8px"><button id="acRun" style="flex:1">Run Auto Clean</button><button id="acRules">Edit rules</button></div>
+  <div class="mut" id="acMsg" style="margin-top:4px"></div>
+</section>
+<section>
   <b>Weekly cleanup</b> <span class="mut">(Pro, ChatGPT)</span>
   <label><input type="checkbox" id="sched"> Archive chats older than <input type="number" id="days" min="1" value="30"> days, once a week</label>
   <div class="mut">Runs while a chatgpt.com tab is open. Pinned and Project chats are skipped.</div>
@@ -38,6 +44,7 @@
   <a href="https://jamesd1816.github.io/chatsweep/support.html" target="_blank">Support</a>
   <button class="link" id="copylog">Copy error log</button>
 </footer>
+<script src="rules.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

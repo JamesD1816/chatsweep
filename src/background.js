@@ -29,6 +29,7 @@ async function handle(m) {
     case 'getUser': return getUser(m.fresh);
     case 'upgrade': extpay.openPaymentPage(m.plan); return {};
     case 'login': extpay.openLoginPage(); return {};
+    case 'openOptions': await chrome.runtime.openOptionsPage(); return {};
     case 'print':
       await chrome.storage.session.set({ printDoc: m.doc });
       await chrome.tabs.create({ url: chrome.runtime.getURL('print.html') });
