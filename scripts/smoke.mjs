@@ -2,7 +2,8 @@
 // and checks select / archive / typed-delete / verify / free-limit / broken-site handling.
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import JSZip from 'jszip';
 import { tmpdir } from 'node:os';
 
 const ext = resolve('dist/chatsweep');
@@ -33,9 +34,12 @@ await ctx.route('https://chatgpt.com/**', async route => {
     const c = chats.find(x => x.id === m[1]);
     if (!c || !c.visible) return json({ detail: 'not found' }, 404);
     if (req.method() === 'PATCH') { Object.assign(c, JSON.parse(req.postData()).is_visible === false ? { visible: false } : { is_archived: true }); return json({ success: true }); }
-    return json({ title: c.title, is_archived: c.is_archived, current_node: 'b', mapping: {
+    // short chats: one question + one answer; others have two exchanges
+    return json({ title: c.title, is_archived: c.is_archived, current_node: c.short ? 'b' : 'd', mapping: {
       a: { message: { author: { role: 'user' }, content: { parts: ['Hello'] } }, parent: null },
-      b: { message: { author: { role: 'assistant' }, content: { parts: ['Hi there'] } }, parent: 'a' } } });
+      b: { message: { author: { role: 'assistant' }, content: { parts: ['Hi there'] } }, parent: 'a' },
+      c: { message: { author: { role: 'user' }, content: { parts: ['More'] } }, parent: 'b' },
+      d: { message: { author: { role: 'assistant' }, content: { parts: ['Sure'] } }, parent: 'c' } } });
   }
   return route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body style="background:#fff"><h1>Mock ChatGPT</h1></body></html>' });
 });
@@ -115,6 +119,43 @@ await acTitle.waitFor({ timeout: 10000 });
 await cs('.modal button', { hasText: 'Delete 9 chats' }).click();
 check(await statusIs(/Auto Clean: 9 done/, 60000), 'Auto Clean deleted 9 and verified');
 check(chats.filter(c => !c.visible).length === 11 && chats.find(c => c.title === 'Test chat 35').visible, 'server state: 11 deleted, protected chat kept');
+
+// v1.3: junk rules + always export first (Obsidian/Notion style), cleaned counter, search page, site check
+const D = 864e5, ago = d => (Date.now() - d * D) / 1000;
+const junk = (n, title, days, short) => ({ id: `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`, title,
+  update_time: ago(days), create_time: ago(days), is_archived: false, visible: true, short });
+chats.push(junk(1, 'New chat', 2), junk(2, 'New chat', 0.01), junk(3, 'Dup', 3), junk(4, 'Dup', 5), junk(5, 'Quick q', 4, true));
+await sw.evaluate(() => chrome.storage.sync.set({ autoClean: { mode: 'off', exportFirst: true, exportStyle: 'notes', rules: [
+  { id: 'p', type: 'protect', pinned: true, project: true, words: [] },
+  { id: 'j', type: 'junk', untitled: true, short: true, dupes: true },
+] } }));
+await cs('[data-a="autoclean"]').click();
+const jt = cs('.modal h3', { hasText: 'Auto Clean: delete 3 chats' });
+check(await jt.waitFor({ timeout: 60000 }).then(() => true, () => false), 'junk preview: 3 chats (old untitled, older duplicate, one-message)');
+const jrows = await cs('.modal .ml .t').allTextContents();
+check(jrows.sort().join('|') === 'Dup|New chat|Quick q', 'junk preview lists Dup, New chat, Quick q');
+check(!(await cs('.modal button', { hasText: 'Export before deleting' }).count()), 'export-first: no separate export button');
+const dl = page.waitForEvent('download', { timeout: 60000 });
+await cs('.modal button', { hasText: 'Export & delete 3 chats' }).click();
+const zipPath = await (await dl).path();
+const z = await JSZip.loadAsync(readFileSync(zipPath));
+const names = Object.keys(z.files).filter(n => n.endsWith('.md'));
+const md = names.length ? await z.file(names[0]).async('string') : '';
+check(names.length === 3 && names.every(n => n.startsWith('ChatGPT/20')) && md.startsWith('---\ntitle:') && md.includes('tags: [ai-chat, chatgpt]'), 'notes ZIP: 3 files in ChatGPT/<month>/ with properties');
+check(await statusIs(/Auto Clean: 3 done/, 60000), 'export-first then deleted 3');
+check(chats.find(c => c.id.endsWith('9000-000000000002')).visible && chats.find(c => c.id.endsWith('9000-000000000003')).visible && chats.filter(c => c.id.includes('9000') && !c.visible).length === 3, 'recent "New chat" and newest Dup kept');
+const st = await sw.evaluate(() => chrome.storage.local.get('stats'));
+check(st.stats && st.stats.total === 17, `cleaned counter = 17 (3 archived + 2 + 9 + 3 deleted), got ${st.stats && st.stats.total}`);
+const extId = sw.url().split('/')[2];
+const sp = await ctx.newPage();
+await sp.goto(`chrome-extension://${extId}/search.html?q=dup`);
+check(await sp.locator('#count', { hasText: /^1 chat$/ }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'search page finds the remaining Dup');
+check((await sp.locator('#list a').first().getAttribute('href')).startsWith('https://chatgpt.com/c/'), 'search result links to the chat');
+await sp.close();
+await cs('[data-a="sitecheck"]').click();
+check(await cs('.modal h3', { hasText: 'Site check: ChatGPT looks OK' }).waitFor({ timeout: 30000 }).then(() => true, () => false), 'site check passes on healthy site');
+check((await cs('.modal p').textContent()).includes('Nothing was changed'), 'site check is read-only');
+await cs('.modal button', { hasText: 'Close' }).click();
 
 // broken site: list returns unexpected shape -> banner, delete disabled
 broken = true;

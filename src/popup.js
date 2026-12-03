@@ -1,7 +1,22 @@
 (async () => {
   const $ = id => document.getElementById(id);
   const send = m => chrome.runtime.sendMessage(m);
-  const { usage = [], schedule = { enabled: false, days: 30 }, errorLog = [] } = await chrome.storage.local.get(['usage', 'schedule', 'errorLog']);
+  const { usage = [], schedule = { enabled: false, days: 30 }, errorLog = [], stats = {}, siteChecks = {} } =
+    await chrome.storage.local.get(['usage', 'schedule', 'errorLog', 'stats', 'siteChecks']);
+  $('cleaned').textContent = stats.total ? `🧹 ${stats.total.toLocaleString()} AI chats cleaned so far` : '';
+  $('q').onkeydown = e => {
+    if (e.key !== 'Enter') return;
+    chrome.tabs.create({ url: 'search.html' + ($('q').value.trim() ? '?q=' + encodeURIComponent($('q').value.trim()) : '') });
+    window.close();
+  };
+  // Ask the ChatSweep bar on the current tab to do something; false when this tab isn't a supported site.
+  async function toTab(type) {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const r = tab && await chrome.tabs.sendMessage(tab.id, { type });
+      return !!(r && r.ok);
+    } catch { return false; }
+  }
   const used = usage.filter(t => Date.now() - t < 7 * 864e5).length;
   $('left').textContent = `${Math.max(0, 25 - used)} / 25`;
   $('sched').checked = !!schedule.enabled;
@@ -30,16 +45,24 @@
   const ac = await self.ChatSweepRules.load();
   const on = ac.rules.filter(r => r.enabled).length;
   $('acTag').textContent = pro ? '' : '(Pro) 🔒';
-  if (pro) $('acInfo').textContent = on ? `${on} rule${on > 1 ? 's' : ''} on${ac.autoRun ? ' · runs when you open a site' : ''}.` : 'No rules yet. Add some with Edit rules.';
+  const when = { off: '', open: ' · preview opens with each site', weekly: ' · preview weekly' }[ac.mode];
+  if (pro) $('acInfo').textContent = on ? `${on} rule${on > 1 ? 's' : ''} on${when}${ac.exportFirst ? ' · exports first' : ''}.` : 'No rules yet. Add some in Rules & settings.';
   $('acRules').onclick = () => { send({ type: 'openOptions' }); window.close(); };
   $('acRun').onclick = async () => {
     if (!pro) return send({ type: 'upgrade' });
-    try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      const r = tab && await chrome.tabs.sendMessage(tab.id, { type: 'autoClean' });
-      if (!r || !r.ok) throw new Error('no reply');
-      window.close();
-    } catch { $('acMsg').textContent = 'Open a supported AI chat site in this tab first.'; }
+    if (await toTab('autoClean')) window.close();
+    else $('acMsg').textContent = 'Open a supported AI chat site in this tab first.';
+  };
+  $('sitecheck').onclick = async () => {
+    if (await toTab('siteCheck')) window.close();
+    else $('sitecheck').textContent = 'Open a supported AI site first';
+  };
+  const checks = Object.values(siteChecks);
+  $('copychecks').hidden = !checks.length;
+  $('copychecks').textContent = `Copy site checks (${checks.length})`;
+  $('copychecks').onclick = async () => {
+    await navigator.clipboard.writeText(checks.sort((a, b) => b.at - a.at).map(c => c.text).join('\n\n'));
+    $('copychecks').textContent = 'Copied';
   };
 
   $('copylog').textContent = `Copy error log (${errorLog.length})`;

@@ -13,6 +13,7 @@
   button{font:inherit;cursor:pointer;border-radius:8px;padding:7px 10px;border:1px solid var(--bd);background:none;color:var(--fg)}
   .pri{background:var(--acc);border-color:var(--acc);color:var(--accfg);width:100%;font-weight:600;margin-top:8px}
   label{display:flex;gap:6px;align-items:center;margin:4px 0}
+  input[type=search]{width:100%;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;box-sizing:border-box}
   input[type=number]{width:52px;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:3px 5px}
   a{color:var(--acc)} footer{padding:10px 14px;display:flex;gap:12px;flex-wrap:wrap}
   .link{border:0;padding:0;color:var(--acc);text-decoration:underline}
@@ -20,6 +21,10 @@
 </head>
 <body>
 <header><img src="icons/48.png" alt=""><b>ChatSweep</b><span class="mut" id="plan" style="margin-left:auto"></span></header>
+<section>
+  <input type="search" id="q" placeholder="Search all your AI chats…">
+  <div class="mut" id="cleaned" style="margin-top:6px"></div>
+</section>
 <section>
   <div class="big" id="left">…</div>
   <div class="mut" id="leftLabel">bulk deletes/archives left this week</div>
@@ -29,11 +34,11 @@
 <section>
   <b>Auto Clean</b> <span class="mut" id="acTag">(Pro)</span>
   <div class="mut" id="acInfo">Delete AI chats by your own rules, with a preview first.</div>
-  <div style="display:flex;gap:6px;margin-top:8px"><button id="acRun" style="flex:1">Run Auto Clean</button><button id="acRules">Edit rules</button></div>
+  <div style="display:flex;gap:6px;margin-top:8px"><button id="acRun" style="flex:1">Run Auto Clean</button><button id="acRules">Rules &amp; settings</button></div>
   <div class="mut" id="acMsg" style="margin-top:4px"></div>
 </section>
 <section>
-  <b>Weekly cleanup</b> <span class="mut">(Pro, ChatGPT)</span>
+  <b>Weekly archive</b> <span class="mut">(Pro, ChatGPT)</span>
   <label><input type="checkbox" id="sched"> Archive chats older than <input type="number" id="days" min="1" value="30"> days, once a week</label>
   <div class="mut">Runs while a chatgpt.com tab is open. Pinned and Project chats are skipped.</div>
 </section>
@@ -42,6 +47,8 @@
   <a href="https://jamesd1816.github.io/chatsweep/" target="_blank">Guide</a>
   <a href="https://jamesd1816.github.io/chatsweep/privacy.html" target="_blank">Privacy</a>
   <a href="https://jamesd1816.github.io/chatsweep/support.html" target="_blank">Support</a>
+  <button class="link" id="sitecheck">Check this site</button>
+  <button class="link" id="copychecks" hidden>Copy site checks</button>
   <button class="link" id="copylog">Copy error log</button>
 </footer>
 <script src="rules.js"></script>

@@ -6,6 +6,7 @@
   window.__chatsweep = true;
   const A = window.ChatSweepAdapter;
   if (!A) return;
+  const R = window.ChatSweepRules; // Auto Clean rules (rules.js)
 
   const FREE_LIMIT = 25, WEEK = 7 * 864e5, DAY = 864e5;
   const GUIDE = 'https://jamesd1816.github.io/chatsweep/';
@@ -39,6 +40,20 @@
   const recentUse = async () => ((await get('usage')) || []).filter(t => Date.now() - t < WEEK);
   async function usageLeft() { return (await isPro()) ? Infinity : Math.max(0, FREE_LIMIT - (await recentUse()).length); }
   async function recordUse() { const u = await recentUse(); u.push(Date.now()); await set('usage', u); }
+  async function addStat() {
+    const st = (await get('stats')) || { total: 0, sites: {} };
+    st.total = (st.total || 0) + 1; st.sites = st.sites || {}; st.sites[A.id] = (st.sites[A.id] || 0) + 1;
+    await set('stats', st);
+  }
+  // Compact copy of this site's chat list for the search page and the rule match counts. Stays on this device.
+  async function cacheList(chats) {
+    try {
+      const all = (await get('acCache')) || {};
+      all[A.id] = { at: Date.now(), chats: chats.filter(c => !c.archived).slice(0, 5000).map(c => ({
+        id: c.id, t: String(c.title || '').slice(0, 150), u: c.updated || 0, ...(c.pinned ? { p: 1 } : {}), ...(c.project ? { j: 1 } : {}) })) };
+      await set('acCache', all);
+    } catch (e) { logError('cache', e); }
+  }
 
   // ---------- state ----------
   const S = {
@@ -109,7 +124,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
   <ul></ul>
   <div class="status"></div>
   <div class="prog" hidden><div class="pb"><i></i></div><span class="pt"></span><button data-a="pause">Pause</button><button data-a="stop" class="danger">Stop</button></div>
-  <div class="foot"><span class="use"></span><span style="margin-left:auto"><a href="${GUIDE}" target="_blank" rel="noopener">Guide</a></span></div>
+  <div class="foot"><span class="use"></span><span style="margin-left:auto"><button data-a="sitecheck" title="Read-only test of ChatSweep on this site" style="padding:0;color:var(--acc)">Site check</button> · <a href="${GUIDE}" target="_blank" rel="noopener">Guide</a></span></div>
  </div>
  <div class="bar">
   <button class="brand" data-a="toggle" title="Show / hide ChatSweep">ChatSweep</button>
@@ -204,7 +219,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
   async function paywall(reason) {
     const v = await modal({
       title: 'ChatSweep Pro',
-      text: `${reason}\n\nPro: unlimited bulk actions, Auto Clean rules, ZIP export, Grok Library download & delete, weekly auto-archive.\n$4.99/month or $29.99 once.`,
+      text: `${reason}\n\nPro: unlimited bulk actions, Auto Clean rules (junk, schedule, export-first), ZIP and Obsidian/Notion export, Grok Library download & delete, weekly auto-archive.\n$4.99/month or $29.99 once.`,
       buttons: [['Not now', ''], ['Upgrade', 'up', 'pri']],
     });
     if (v === 'up') send({ type: 'upgrade' });
@@ -270,6 +285,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
       if (tab === 'library') S.media = await A.library.list();
       else {
         S.chats = await A.listChats();
+        cacheList(S.chats);
         if (A.id === 'grok' && A.projectDetection === false && !S.broken)
           setBanner('Could not read your Grok Projects. Chats inside Projects may not be marked — check before deleting.');
       }
@@ -303,7 +319,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
   }
 
   // ---------- paced queue ----------
-  async function runQueue(items, label, doOne, verifyOne, countUse) {
+  async function runQueue(items, label, doOne, verifyOne, countUse, stat) {
     S.busy = true; S.paused = false; S.stopped = false;
     updateButtons();
     const prog = $('.prog'), bar = $('.pb i'), pt = $('.pt');
@@ -321,6 +337,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
           if (!(await verifyOne(it))) throw new Error(`${label}: item still there after request`);
           done++; streak = 0;
           if (countUse) await recordUse();
+          if (stat) await addStat();
           S.chats = S.chats.filter(c => c.id !== it.id);
           S.media = S.media.filter(m => m.id !== it.id);
           S.selected.delete(it.id);
@@ -343,6 +360,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     prog.hidden = true; bar.style.width = '0';
     status(`${label}: ${done} done${failed ? `, ${failed} failed (see popup → error log)` : ''}${S.stopped ? ' · stopped' : ''}.`);
     updateButtons(); refreshUsage();
+    if (done && stat) cacheList(S.chats);
     return done;
   }
 
@@ -387,12 +405,21 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     if (lib) return runQueue(items, 'Delete', m => A.library.remove(m), m => A.library.verify(m), false);
     return runQueue(items, action === 'delete' ? 'Delete' : 'Archive',
       c => action === 'delete' ? A.deleteChat(c.id) : A.archiveChat(c.id),
-      c => A.verify(c.id, action), true);
+      c => A.verify(c.id, action), true, true);
   }
 
-  function toMarkdown(c) {
+  const isoDay = t => t ? new Date(t).toISOString().slice(0, 10) : '';
+  // style 'notes': properties block for Obsidian / Notion (YAML front matter).
+  function toMarkdown(c, style, updated) {
     const who = r => r === 'user' ? 'You' : c.site;
-    let md = `# ${c.title}\n\n_Exported from ${c.site} with ChatSweep on ${new Date().toLocaleString()}_\n\n`;
+    let md = '';
+    if (style === 'notes') {
+      const url = R ? R.chatUrl(A.id, c.id) : '';
+      md += `---\ntitle: ${JSON.stringify(c.title || 'Untitled')}\nsite: ${c.site}\n` +
+        (c.created ? `created: ${isoDay(c.created)}\n` : '') + (updated ? `updated: ${isoDay(updated)}\n` : '') +
+        (url ? `url: ${url}\n` : '') + `tags: [ai-chat, ${A.id}]\nsource: ChatSweep\n---\n\n`;
+    }
+    md += `# ${c.title}\n\n_Exported from ${c.site} with ChatSweep on ${new Date().toLocaleString()}_\n\n`;
     for (const m of c.messages) md += `## ${who(m.role)}${m.time ? ` · ${new Date(m.time).toLocaleString()}` : ''}\n\n${m.text}\n\n`;
     return md;
   }
@@ -420,16 +447,19 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
       status('Exporting…');
       const hint = (S.chats.find(c => c.id === openId) || {}).title;
       const c = await A.getChat(openId, hint);
-      if (v === 'md') saveBlob(new Blob([toMarkdown(c)], { type: 'text/markdown' }), `${slug(c.title)}.md`);
+      const style = R ? (await R.load()).exportStyle : 'zip';
+      if (v === 'md') saveBlob(new Blob([toMarkdown(c, style, (S.chats.find(x => x.id === openId) || {}).updated)], { type: 'text/markdown' }), `${slug(c.title)}.md`);
       else await send({ type: 'print', doc: c });
       status('Exported.');
     } catch (e) { logError('export', e); status(e.auth ? `Please sign in to ${A.name}.` : 'Export failed. ' + BROKEN); }
   }
 
-  // Returns how many chats were exported (0 on failure or paywall).
+  // Returns the ids of the chats that were exported ([] on failure or paywall).
   async function exportZip(items = S.chats.filter(c => S.selected.has(c.id))) {
-    if (!(await isPro(true))) { paywall('Bulk export to ZIP is a Pro feature.'); return 0; }
-    if (!items.length) { status('Tick some chats first.'); return 0; }
+    if (!(await isPro(true))) { paywall('Bulk export to ZIP is a Pro feature.'); return []; }
+    if (!items.length) { status('Tick some chats first.'); return []; }
+    const style = R ? (await R.load()).exportStyle : 'zip';
+    const ids = [];
     S.busy = true; S.stopped = false; updateButtons();
     const zip = new JSZip(), names = new Set();
     let ok = 0;
@@ -438,26 +468,49 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
       status(`Exporting ${i + 1}/${items.length}…`);
       try {
         const c = await A.getChat(it.id, it.title);
-        let base = `${new Date(it.updated || Date.now()).toISOString().slice(0, 10)} ${slug(c.title)}`;
+        const day = new Date(it.updated || Date.now()).toISOString().slice(0, 10);
+        let base = (style === 'notes' ? `${A.name}/${day.slice(0, 7)}/` : '') + `${day} ${slug(c.title)}`;
         while (names.has(base)) base += '_';
         names.add(base);
-        zip.file(base + '.md', toMarkdown(c));
-        zip.file(base + '.json', JSON.stringify(c, null, 2));
-        ok++;
+        zip.file(base + '.md', toMarkdown(c, style, it.updated));
+        if (style !== 'notes') zip.file(base + '.json', JSON.stringify(c, null, 2));
+        ok++; ids.push(it.id);
       } catch (e) { logError('zip', e); }
       await sleep(400 + Math.random() * 400);
     }
     S.busy = false; updateButtons();
-    if (!ok) { status('Export failed. ' + BROKEN); return 0; }
-    saveBlob(await zip.generateAsync({ type: 'blob' }), `ChatSweep ${A.name} ${today()}.zip`);
+    if (!ok) { status('Export failed. ' + BROKEN); return []; }
+    saveBlob(await zip.generateAsync({ type: 'blob' }), `ChatSweep ${A.name} ${today()}${style === 'notes' ? ' notes' : ''}.zip`);
     status(`Exported ${ok} of ${items.length} chats.`);
-    return ok;
+    return ids;
   }
 
   // ---------- Auto Clean (Pro): user rules (chrome.storage.sync, see rules.js) -> preview -> confirm -> delete ----------
-  // Never deletes without a click on the preview. auto=true is the "when I open this site" run: it stays quiet
-  // unless there is something to delete, and "Not now" snoozes it for this site for 12 hours.
-  const R = window.ChatSweepRules, SNOOZE = 12 * 3600e3;
+  // Never deletes without a click on the preview, and never the chat that is open. auto = 'open' | 'weekly' for the
+  // automatic runs: they stay quiet unless there is something to delete. 'open' + "Not now" snoozes 12 hours.
+  const SNOOZE = 12 * 3600e3, COUNT_MAX = 200;
+
+  // Message counts for the one-message junk rule. Each chat is opened once and remembered until it changes.
+  async function messageCounts(chats, max) {
+    const all = (await get('acCounts')) || {}, mine = all[A.id] || {};
+    const need = chats.filter(c => c.updated && c.updated < Date.now() - DAY && !(mine[c.id] && mine[c.id][1] === c.updated))
+      .sort((a, b) => a.updated - b.updated);
+    const todo = need.slice(0, max);
+    S.busy = true; S.stopped = false; updateButtons();
+    for (const [i, c] of todo.entries()) {
+      if (S.stopped) break;
+      status(`Auto Clean: checking message counts ${i + 1}/${todo.length}…`);
+      try { const full = await A.getChat(c.id, c.title); mine[c.id] = [full.messages.length, c.updated]; }
+      catch (e) { await logError('count', e); if (e.auth) break; }
+      await sleep(300 + Math.random() * 400);
+    }
+    S.busy = false; updateButtons();
+    const ids = new Set(chats.map(c => c.id));
+    for (const k of Object.keys(mine)) if (!ids.has(k)) delete mine[k];
+    all[A.id] = mine; await set('acCounts', all);
+    return { counts: Object.fromEntries(Object.entries(mine).map(([k, v]) => [k, v[0]])), left: Math.max(0, need.length - todo.length) };
+  }
+
   async function autoClean(auto) {
     if (!R) return;
     if (!auto) openPanel();
@@ -466,7 +519,8 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     if (!canDelete) return quiet(NOT_SUPPORTED);
     if (S.broken) return quiet(BROKEN);
     if (!(await isPro(true))) return auto ? undefined : paywall('Auto Clean is a Pro feature. Set your own rules once, then clean any AI chat site in one click.');
-    const rules = (await R.load()).rules.filter(r => r.enabled && R.appliesTo(r, A.id));
+    const cfg = await R.load();
+    const rules = cfg.rules.filter(r => r.enabled && R.appliesTo(r, A.id));
     if (!rules.some(r => r.type !== 'protect')) {
       if (auto) return;
       const v = await modal({ title: 'Auto Clean', text: `You have no delete rules turned on for ${A.name} yet.`, buttons: [['Close', ''], ['Set up rules', 'opt', 'pri']] });
@@ -481,49 +535,123 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
       if (e.auth) { setBanner(`Please sign in to ${A.name} first.`, true); status(''); return logError('autoclean', e); }
       return setBroken(e);
     }
-    S.chats = chats; S.loaded.chats = true; render();
-    const p = R.plan(chats, rules, A.id);
+    S.chats = chats; S.loaded.chats = true; render(); cacheList(chats);
+    if (auto === 'weekly') { const lw = (await get('acLastWeekly')) || {}; lw[A.id] = Date.now(); await set('acLastWeekly', lw); }
+    let counts = {}, left = 0;
+    if (R.needsCounts(rules, A.id) && canExport) ({ counts, left } = await messageCounts(chats, auto ? 50 : COUNT_MAX));
+    const p = R.plan(chats, rules, A.id, Date.now(), { counts, skip: [A.getOpenChatId()].filter(Boolean) });
     const kept = p.protectedCount ? ` ${p.protectedCount} protected chat${p.protectedCount > 1 ? 's are' : ' is'} kept.` : '';
-    if (!p.del.length) return quiet(`Auto Clean: nothing to delete on ${A.name}.${kept}`);
+    const more = left ? `\n${left} more chats still need a message count; run Auto Clean again to check them.` : '';
+    if (!p.del.length) return quiet(`Auto Clean: nothing to delete on ${A.name}.${kept}${more.replace('\n', ' ')}`);
     if (auto) openPanel();
     status('');
-    const items = p.del.map(x => x.chat), n = items.length, s = n > 1 ? 's' : '';
+    let items = p.del.map(x => x.chat);
+    const n = items.length, s = n > 1 ? 's' : '';
     const rows = p.del.map(({ chat, reasons }) => ({ t: chat.title, d: `${fmtDate(chat.updated) || 'no date'} · ${reasons.join(', ')}` }));
+    const exportFirst = cfg.exportFirst && canExport;
     let note = '';
     for (;;) {
       const v = await modal({
         title: `Auto Clean: delete ${n} chat${s} on ${A.name}?`,
-        text: `${n} chat${s} match${s ? '' : 'es'} your rules and will be permanently deleted.${kept}${note}\nThis cannot be undone.`,
+        text: `${n} chat${s} match${s ? '' : 'es'} your rules and will be permanently deleted.${kept}${more}${note}` +
+          (exportFirst ? '\nThey will be exported to a ZIP first.' : '\nThis cannot be undone.'),
         list: rows,
-        buttons: [[auto ? 'Not now' : 'Cancel', ''], ...(canExport && !note ? [['Export before deleting', 'exp']] : []), [`Delete ${n} chat${s}`, 'ok', 'pri del']],
+        buttons: [[auto ? 'Not now' : 'Cancel', ''], ...(canExport && !exportFirst && !note ? [['Export before deleting', 'exp']] : []),
+          [exportFirst ? `Export & delete ${n} chat${s}` : `Delete ${n} chat${s}`, 'ok', 'pri del']],
       });
       if (v === 'exp') {
-        const ok = await exportZip(items);
-        note = ok ? `\nExported ${ok} of ${n} to a ZIP in your Downloads.` : '\nExport did not finish, so nothing was exported.';
+        const ids = await exportZip(items);
+        note = ids.length ? `\nExported ${ids.length} of ${n} to a ZIP in your Downloads.` : '\nExport did not finish, so nothing was exported.';
         continue;
       }
       if (v !== 'ok') {
         status('Auto Clean cancelled. Nothing was deleted.');
-        if (auto) { const sn = (await get('acSnooze')) || {}; sn[A.id] = Date.now(); await set('acSnooze', sn); }
+        if (auto === 'open') { const sn = (await get('acSnooze')) || {}; sn[A.id] = Date.now(); await set('acSnooze', sn); }
         return;
       }
       break;
     }
+    if (exportFirst) {
+      const ids = new Set(await exportZip(items));
+      if (!ids.size) return status('Export failed, so nothing was deleted.');
+      if (ids.size < n) {
+        const v = await modal({
+          title: 'Some chats could not be exported',
+          text: `${ids.size} of ${n} chats were exported. Delete only those ${ids.size}? The others are kept.`,
+          buttons: [['Cancel', ''], [`Delete ${ids.size}`, 'ok', 'pri del']],
+        });
+        if (v !== 'ok') return status('Auto Clean cancelled. Nothing was deleted.');
+      }
+      items = items.filter(c => ids.has(c.id));
+    }
     if (S.broken || S.busy) return status(S.broken ? BROKEN : 'Busy. Nothing was deleted.');
     S.selected.clear();
-    return runQueue(items, 'Auto Clean', c => A.deleteChat(c.id), c => A.verify(c.id, 'delete'), false);
+    return runQueue(items, 'Auto Clean', c => A.deleteChat(c.id), c => A.verify(c.id, 'delete'), false, true);
   }
   async function autoCleanOnOpen() {
-    if (!R || !canDelete) return;
-    if (!(await R.load()).autoRun) return;
-    if (Date.now() - (((await get('acSnooze')) || {})[A.id] || 0) < SNOOZE) return;
-    autoClean(true);
+    if (!R || !canDelete || S.busy) return;
+    const { mode } = await R.load();
+    if (mode === 'off') return;
+    const [key, gap] = mode === 'weekly' ? ['acLastWeekly', WEEK] : ['acSnooze', SNOOZE];
+    if (Date.now() - (((await get(key)) || {})[A.id] || 0) < gap) return;
+    autoClean(mode);
   }
-  // "Run Auto Clean" from the toolbar popup
+
+  // ---------- Site check: read-only test of this site's adapter (for checking a site after it changes) ----------
+  async function siteCheck() {
+    openPanel();
+    if (S.busy || !$('.modal').hidden) return status('Busy. Wait for the current job to finish.');
+    const L = [`ChatSweep ${chrome.runtime.getManifest().version} · ${A.name} · ${new Date().toISOString()}`,
+      `Turned on here: delete ${canDelete ? 'yes' : 'no'}, archive ${A.canArchive ? 'yes' : 'no'}, export ${canExport ? 'yes' : 'no'}${A.library ? ', Library yes' : ''}`];
+    let ok = true;
+    S.busy = true; updateButtons();
+    status('Site check: reading your chat list… (nothing will be changed)');
+    try {
+      const t0 = performance.now();
+      const chats = await A.listChats();
+      S.chats = chats; S.loaded.chats = true; render(); cacheList(chats);
+      const n = chats.length, count = f => chats.filter(f).length, dated = count(c => c.updated);
+      L.push(`${n ? 'OK' : 'CHECK'}  Chat list: ${n} chats in ${((performance.now() - t0) / 1000).toFixed(1)} s${n ? '' : ' (if you do have chats here, the list request is wrong)'}`);
+      L.push(`${dated === n ? 'OK' : 'CHECK'}  Dates: ${dated} of ${n} have a date`);
+      L.push(`      Pinned/starred ${count(c => c.pinned)}, Project ${count(c => c.project)}, archived ${count(c => c.archived)}, untitled ${count(c => R && R.isUntitled(c.title))}, duplicate ids ${n - new Set(chats.map(c => c.id)).size}`);
+      if (A.id === 'grok' && A.projectDetection === false) { ok = false; L.push('CHECK  Grok Projects could not be read'); }
+      const newest = [...chats].sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
+      if (newest && canExport) {
+        status('Site check: opening your newest chat…');
+        try {
+          const c = await A.getChat(newest.id, newest.title);
+          const mine = c.messages.filter(m => m.role === 'user').length;
+          L.push(`${c.messages.length ? 'OK' : 'CHECK'}  Read newest chat: ${c.messages.length} messages (${mine} from you)`);
+          if (!c.messages.length) ok = false;
+        } catch (e) { ok = false; L.push(`FAIL  Reading a chat: ${String(e.message || e).slice(0, 160)}`); }
+      }
+      if (!n || dated < n) ok = false;
+    } catch (e) {
+      ok = false;
+      L.push(e.auth ? `FAIL  Not signed in to ${A.name}` : `FAIL  Chat list: ${String(e.message || e).slice(0, 160)}`);
+    }
+    if (A.library) {
+      try { const m = await A.library.list(); L.push(`OK    Library: ${m.length} images/videos`); }
+      catch (e) { ok = false; L.push(`FAIL  Library: ${String(e.message || e).slice(0, 160)}`); }
+    }
+    const errs = ((await get('errorLog')) || []).filter(e => e.site === A.id).slice(-3);
+    if (errs.length) L.push('Recent errors here:', ...errs.map(e => `      ${e.t.slice(0, 16)} ${e.where}: ${e.msg.slice(0, 120)}`));
+    L.push('Nothing was changed or deleted. To test delete, delete one throwaway chat with the Delete button.');
+    S.busy = false; updateButtons(); status('');
+    const text = L.join('\n');
+    const all = (await get('siteChecks')) || {}; all[A.id] = { at: Date.now(), ok, text }; await set('siteChecks', all);
+    const v = await modal({ title: `Site check: ${A.name} ${ok ? 'looks OK' : 'needs a look'}`, text, buttons: [['Close', ''], ['Copy report', 'copy', 'pri']] });
+    if (v === 'copy') {
+      try { await navigator.clipboard.writeText(text); status('Report copied.'); }
+      catch { status('Could not copy here. Use the popup: Copy site checks.'); }
+    }
+  }
+
+  // Messages from the toolbar popup
   chrome.runtime.onMessage.addListener((m, sender, reply) => {
-    if (sender.id !== chrome.runtime.id || !m || m.type !== 'autoClean') return;
-    autoClean(false);
-    reply({ ok: true });
+    if (sender.id !== chrome.runtime.id || !m) return;
+    if (m.type === 'autoClean') { autoClean(false); reply({ ok: true }); }
+    else if (m.type === 'siteCheck') { siteCheck(); reply({ ok: true }); }
   });
 
   async function downloadLibrary() {
@@ -565,6 +693,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
       case 'delete': bulk('delete'); break;
       case 'export': exportMenu(); break;
       case 'autoclean': autoClean(false); break;
+      case 'sitecheck': siteCheck(); break;
       case 'upgrade': send({ type: 'upgrade' }); break;
       case 'refresh': if (!S.busy) { S.broken = false; setBanner(''); updateButtons(); load(); } break;
       case 'pause': S.paused = !S.paused; b.textContent = S.paused ? 'Resume' : 'Pause'; break;
@@ -603,9 +732,10 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     if (!items.length) return;
     openPanel();
     status(`Weekly cleanup: archiving ${items.length} chats older than ${s.days || 30} days…`);
-    await runQueue(items, 'Weekly archive', c => A.archiveChat(c.id), c => A.verify(c.id, 'archive'), false);
+    await runQueue(items, 'Weekly archive', c => A.archiveChat(c.id), c => A.verify(c.id, 'archive'), false, true);
   }
   setTimeout(autoCleanOnOpen, 6000);
+  setInterval(autoCleanOnOpen, 3600e3); // weekly mode while the tab stays open
   setTimeout(scheduled, 15000);
   setInterval(scheduled, 3600e3);
 })();

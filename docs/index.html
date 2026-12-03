@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ChatSweep – Bulk delete & export for ChatGPT, Grok, Claude & more</title>
-<meta name="description" content="Select many chats on ChatGPT, Grok, Claude, Gemini, DeepSeek, Perplexity and Copilot and delete, archive or export them at once. Bulk download your Grok Library. Private: nothing leaves your browser.">
+<title>ChatSweep – Bulk delete, Auto Clean & export for your AI chats</title>
+<meta name="description" content="Clean up your AI chats on ChatGPT, Claude, Gemini, Copilot, DeepSeek, Grok and Perplexity: bulk delete, archive and export, Auto Clean rules, and one search across all of them. Private: nothing leaves your browser.">
 <link rel="icon" href="icon-128.png"><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><img src="icon-128.png" alt=""><b>ChatSweep</b><nav><a href="#sites">Sites</a><a href="#how">How to</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="support.html">Support</a></nav></header>
+<header><img src="icon-128.png" alt=""><b>ChatSweep</b><nav><a href="#sites">Sites</a><a href="#autoclean">Auto Clean</a><a href="#how">How to</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="support.html">Support</a></nav></header>
 <main>
-<h1>Bulk delete, archive &amp; export for ChatGPT, Grok, Claude &amp; more</h1>
-<p class="lead">Tick the chats you want, then delete, archive or export them together. Bulk download your Grok Imagine library. Everything stays in your browser.</p>
+<h1>Bulk delete, Auto Clean &amp; export for your AI chats</h1>
+<p class="lead">Tick the chats you want, or set your own cleanup rules once, then clean any AI site in one click. Search all your AI chats in one place. Everything stays in your browser.</p>
 <a class="btn" href="https://chromewebstore.google.com/detail/lbocgpnppjkcmbdloabaeanjjcofoicp" target="_blank" rel="noopener">Add to Chrome — free</a>
 <img class="shot" src="screenshot-1.png" alt="ChatSweep panel with several chats selected">
 
@@ -38,16 +38,31 @@
 </ol>
 <p>Pinned chats and Project/Space chats are hidden from the list unless you tick “Include pinned &amp; Project chats”, so they can't be deleted by accident.</p>
 
+<h2 id="autoclean">Auto Clean (Pro)</h2>
+<ul>
+<li><b>Your rules:</b> delete chats older than X days, chats whose title contains certain words, junk chats (untitled, one-message, duplicate titles), or keep only the newest N.</li>
+<li><b>Protect rules always win:</b> never delete chats with certain words in the title, pinned/starred chats or Project chats. The chat you have open is never deleted.</li>
+<li><b>Every site or just some:</b> each rule can cover all supported AI sites or only the ones you pick.</li>
+<li><b>No surprises:</b> Auto Clean shows exactly which chats will be deleted, with a count, and waits for your click. Export them first with one click — or turn on “Always export before deleting”.</li>
+<li><b>Hands-free option:</b> have the preview open by itself when you visit a site, or once a week. It still waits for you.</li>
+</ul>
+<p>Set it up from the ChatSweep icon → <b>Rules &amp; settings</b>. One click adds a recommended set of rules.</p>
+
+<h2 id="search">Search all your AI chats</h2>
+<p>Type in the search box in the ChatSweep icon to search chat titles from every AI site you use, with links straight back to each chat. Free, and the list never leaves your computer.</p>
+
 <h2 id="pricing">Pricing</h2>
 <div class="plans">
-<div class="plan"><b>Free</b><div class="price">$0</div><ul><li>Select, filter, bulk delete &amp; archive</li><li>25 bulk actions per 7 days</li><li>Export open chat to Markdown/PDF</li></ul></div>
-<div class="plan hl"><b>Pro monthly</b><div class="price">$4.99<small>/mo</small></div><ul><li>Unlimited bulk actions</li><li>ZIP export of many chats</li><li>Grok Library download &amp; delete</li><li>Weekly auto-archive</li></ul></div>
+<div class="plan"><b>Free</b><div class="price">$0</div><ul><li>Select, filter, bulk delete &amp; archive</li><li>25 bulk actions per 7 days</li><li>Export open chat to Markdown/PDF</li><li>Search all your AI chats</li></ul></div>
+<div class="plan hl"><b>Pro monthly</b><div class="price">$4.99<small>/mo</small></div><ul><li>Unlimited bulk actions</li><li>ZIP export of many chats</li><li>Grok Library download &amp; delete</li><li>Auto Clean rules for every AI site</li><li>Export to Obsidian / Notion</li><li>Weekly auto-archive</li></ul></div>
 <div class="plan"><b>Pro lifetime</b><div class="price">$29.99</div><ul><li>Everything in Pro</li><li>Pay once, keep it</li></ul></div>
 </div>
 
 <h2 id="faq">FAQ</h2>
 <details open><summary>Does my data leave my browser?</summary><p>No. ChatSweep has no server. It talks only to the supported AI sites, using your own signed-in session, exactly like the sites' own buttons do. Exports are saved straight to your computer. There is no analytics or tracking. See the <a href="privacy.html">privacy policy</a>.</p></details>
 <details><summary>Can I undo a delete?</summary><p>No — deleted chats are gone. That's why you must type DELETE to confirm. If you might want a chat later, use Archive (ChatGPT) or Export first.</p></details>
+<details><summary>Can Auto Clean delete chats without asking me?</summary><p>No. Auto Clean always shows the list of chats it will delete and waits for you to click Delete, even when it opens by itself. Protect rules always win, the chat you have open is never touched, and junk rules skip anything you used in the last day.</p></details>
+<details><summary>How do I know ChatSweep still works on a site?</summary><p>Click the ChatSweep icon → “Check this site”. It reads your chat list and newest chat without changing anything and shows a short report. If something looks wrong, copy the report and send it to support.</p></details>
 <details><summary>Why is it slow on purpose?</summary><p>ChatSweep handles one chat every 1–2 seconds so the sites don't rate-limit or flag your account, and so each chat can be checked after it's removed.</p></details>
 <details><summary>Will it touch my Grok Project chats?</summary><p>Not by default. Grok's own “Delete all” removes Project chats too; ChatSweep hides them from the list unless you choose to include them.</p></details>
 <details><summary>Why is Archive only on ChatGPT?</summary><p>Grok, Claude, Gemini, DeepSeek, Perplexity and Copilot have no archive feature of their own, so on those sites you can delete or export.</p></details>

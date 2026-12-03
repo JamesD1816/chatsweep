@@ -76,6 +76,18 @@ Use a test Chrome profile and an account with throwaway chats.
 - [ ] Turn on **Clean automatically when I open this site**, reload the site: after ~6 s the preview opens by itself and still waits for your click. **Not now** stops it asking on that site for 12 hours.
 - [ ] Popup → **Run Auto Clean** on a supported site opens the same preview; on any other tab it says to open a supported site.
 
+## Live-site check (v1.3.0) — do this first on each site
+
+On each of the 7 sites, signed in: click the ChatSweep icon → **Check this site**. It reads the chat list and opens your newest chat, changes nothing, and shows OK / CHECK / FAIL lines. When you've done all of them, popup → **Copy site checks** and paste the result to Claude. Then, on each site, delete one throwaway chat with the normal **Delete** button to test delete.
+
+## v1.3.0 additions
+- [ ] Rules & settings → **Add recommended rules** adds 3 rules; each delete rule shows "Would delete now: N on …" once you've opened that site.
+- [ ] Junk rule: an old "New chat", an older copy of a duplicate title and a one-question chat show in the preview; anything used today does not. The open chat is never listed.
+- [ ] **Always export before deleting** on: the button reads "Export & delete N"; a ZIP downloads, then the chats are deleted.
+- [ ] Export style **Notes for Obsidian / Notion**: the ZIP has folders like `ChatGPT/2026-11/` with properties at the top of each note.
+- [ ] Popup search box → Enter opens the search page with results from every site you've opened; links open the right chat.
+- [ ] After deleting, the popup shows "N AI chats cleaned so far".
+
 ## Not verified yet (important)
 
 I couldn't open the real sites while building, so these site requests are based on how the sites worked as far as I know, and they still need checking. The list above tests all of them. Flag anything that fails:

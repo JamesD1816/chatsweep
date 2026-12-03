@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatSweep – Search all your AI chats</title>
+<style>
+  :root{--bg:#fff;--fg:#1d1f23;--mut:#6b7280;--bd:#e3e5e8;--hov:#f3f4f6;--acc:#0f766e;--card:#fafafa}
+  @media (prefers-color-scheme:dark){:root{--bg:#1f2125;--fg:#eceef1;--mut:#9aa0a8;--bd:#34373d;--hov:#2a2d32;--acc:#2dd4bf;--card:#25282d}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:12px}header img{width:32px;height:32px}h1{font-size:20px;margin:0}
+  .mut{color:var(--mut)}.small{font-size:12px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;position:sticky;top:0;background:var(--bg);padding:8px 0}
+  input,select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+  input[type=search]{flex:1;min-width:220px}
+  ul{list-style:none;margin:0;padding:0}
+  li a{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:8px;color:inherit;text-decoration:none}
+  li a:hover{background:var(--hov)}
+  .site{font-size:11px;border:1px solid var(--bd);border-radius:5px;padding:0 6px;color:var(--mut);min-width:74px;text-align:center}
+  .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.d{color:var(--mut);font-size:12px;white-space:nowrap}
+  mark{background:#fde68a;color:inherit;border-radius:2px}
+  .tag{font-size:11px;color:var(--acc)}
+  .sources{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 14px}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icons/48.png" alt=""><h1>Search all your AI chats</h1></header>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search chat titles across ChatGPT, Claude, Gemini, Copilot, DeepSeek, Grok and Perplexity" autofocus>
+    <select id="site"><option value="">All sites</option></select>
+    <select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">A–Z</option></select>
+  </div>
+  <div class="mut small" id="sources"></div>
+  <div class="mut" id="count" style="margin:6px 0"></div>
+  <ul id="list"></ul>
+  <p class="mut small">Searches chat titles from the lists ChatSweep last read on each site. Open a site with ChatSweep to refresh its list. Nothing leaves your computer.</p>
+</main>
+<script src="rules.js"></script>
+<script src="search.js"></script>
+</body>
+</html>
