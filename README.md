@@ -12,7 +12,7 @@ Chrome/Edge/Firefox extension (Manifest V3): bulk delete, archive and export for
 | Gemini (gemini.google.com) | ✓ | – | ✓ | Delete verified by re-checking the chat list; Gem chats not marked |
 | DeepSeek (chat.deepseek.com) | ✓ | – | ✓ | |
 | Perplexity (perplexity.ai) | ✓ | – | ✓ | Space threads treated like Projects |
-| Copilot (copilot.microsoft.com) | ✓ | – | ✓ | |
+| Copilot (copilot.com / copilot.microsoft.com) | ✓ | – | ✓ | |
 
 – = the site has no archive.
 

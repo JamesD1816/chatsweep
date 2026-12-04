@@ -65,6 +65,18 @@
     $('copychecks').textContent = 'Copied';
   };
 
+  // Unpacked developer copy only: Test Pro for filming and testing. Store copies never show this.
+  let dev = false; try { dev = (await chrome.management.getSelf()).installType === 'development'; } catch {}
+  if (dev) {
+    const { devPro } = await chrome.storage.local.get('devPro');
+    $('devpro').hidden = false;
+    $('devpro').textContent = devPro ? 'Test Pro: on (turn off)' : 'Test Pro: off (turn on)';
+    $('devpro').onclick = async () => {
+      await chrome.storage.local.set({ devPro: !devPro, proCache: null });
+      $('devpro').textContent = 'Done. Reload the AI site tabs (F5).';
+    };
+  }
+
   $('copylog').textContent = `Copy error log (${errorLog.length})`;
   $('copylog').onclick = async () => {
     await navigator.clipboard.writeText(JSON.stringify(errorLog, null, 2));

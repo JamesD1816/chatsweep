@@ -53,10 +53,10 @@ ChatSweep is an independent tool and is not affiliated with OpenAI, xAI, Anthrop
 - src/ — HTML sources; re-render with `npm run assets`
 
 ## Privacy tab answers
-- Single purpose: "Helps users clean up and organize their AI chat history on chatgpt.com, grok.com, claude.ai, gemini.google.com, chat.deepseek.com, perplexity.ai and copilot.microsoft.com: select chats or set cleanup rules to delete, archive or export them in bulk, search chat titles across these sites, and bulk download/delete Grok Library media."
+- Single purpose: "Helps users clean up and organize their AI chat history on chatgpt.com, grok.com, claude.ai, gemini.google.com, chat.deepseek.com, perplexity.ai and copilot.com (also copilot.microsoft.com): select chats or set cleanup rules to delete, archive or export them in bulk, search chat titles across these sites, and bulk download/delete Grok Library media."
 - storage: "Saves settings and Auto Clean rules (rules in sync storage), the weekly free-usage counter, a cleaned-chats counter, a local list of chat titles/dates/ids for cross-site search and rule previews, and a local error log. Nothing is sent to the developer."
 - downloads: "Saves exported chats and Grok Library images/videos the user selected to their Downloads folder."
-- Host permissions (grok.com, chatgpt.com, claude.ai, chat.deepseek.com, perplexity.ai / www.perplexity.ai, gemini.google.com, copilot.microsoft.com): "Needed to list the user's chats and perform the delete/archive/export the user requests, using the user's existing session on those sites."
+- Host permissions (grok.com, chatgpt.com, claude.ai, chat.deepseek.com, perplexity.ai / www.perplexity.ai, gemini.google.com, copilot.com / www.copilot.com / copilot.microsoft.com): "Needed to list the user's chats and perform the delete/archive/export the user requests, using the user's existing session on those sites."
 - Remote code: No.
 - Data collected: none of the categories. Tick the three certification boxes (no selling, no unrelated use, no creditworthiness).
 - Privacy policy URL: https://jamesd1816.github.io/chatsweep/privacy.html

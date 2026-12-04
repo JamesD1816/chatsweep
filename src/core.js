@@ -16,6 +16,13 @@
   const get = async k => (await chrome.storage.local.get(k))[k];
   const set = (k, v) => chrome.storage.local.set({ [k]: v });
   const send = msg => chrome.runtime.sendMessage(msg);
+  // After ChatSweep is updated or reloaded, bars in tabs opened before it can't save or check Pro any more.
+  const alive = () => { try { return !!chrome.runtime.id; } catch { return false; } };
+  function stale() {
+    if (alive()) return false;
+    S.broken = true; setBanner('ChatSweep was updated. Refresh this page (F5) to keep using it.', true); updateButtons();
+    return true;
+  }
   const fmtDate = t => t ? new Date(t).toLocaleDateString() : '';
   const today = () => new Date().toISOString().slice(0, 10);
   const slug = s => (s || 'untitled').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'untitled';
@@ -34,7 +41,7 @@
   let pro = null;
   async function isPro(fresh) {
     if (pro !== null && !fresh) return pro;
-    try { const r = await send({ type: 'getUser', fresh }); pro = !!(r && r.paid); } catch { pro = false; }
+    try { const r = await send({ type: 'getUser', fresh }); pro = !!(r && r.paid); } catch { if (pro === null) pro = false; }
     return pro;
   }
   const recentUse = async () => ((await get('usage')) || []).filter(t => Date.now() - t < WEEK);
@@ -280,6 +287,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
   });
 
   async function load(tab = S.tab) {
+    if (stale()) return;
     status('Loading…');
     try {
       if (tab === 'library') S.media = await A.library.list();
@@ -312,6 +320,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     applyTheme();
     if (panel.hidden) {
       panel.hidden = false;
+      if (stale()) return;
       isPro(true).then(refreshUsage);
       if (!S.loaded[S.tab]) load();
     }
@@ -734,6 +743,17 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     status(`Weekly cleanup: archiving ${items.length} chats older than ${s.days || 30} days…`);
     await runQueue(items, 'Weekly archive', c => A.archiveChat(c.id), c => A.verify(c.id, 'archive'), false, true);
   }
+  // Keep the search list fresh without opening the bar: a quiet list read, at most every 5 min per site.
+  async function quietCache() {
+    if (S.busy || S.broken || !alive()) return;
+    const c = ((await get('acCache')) || {})[A.id];
+    if (c && Date.now() - c.at < 5 * 60e3) return; // at most one quiet read per site every 5 minutes
+    try { cacheList(await A.listChats()); } catch (e) { logError('cache', e); }
+  }
+  setTimeout(quietCache, 4000);
+  // New chats made after the page opened: read again when the tab comes back into view, and every 10 min.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') quietCache(); });
+  setInterval(() => { if (document.visibilityState === 'visible') quietCache(); }, 10 * 60e3);
   setTimeout(autoCleanOnOpen, 6000);
   setInterval(autoCleanOnOpen, 3600e3); // weekly mode while the tab stays open
   setTimeout(scheduled, 15000);

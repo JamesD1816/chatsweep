@@ -7,7 +7,11 @@ const extpay = ExtPay(EXTPAY_ID);
 extpay.startBackground();
 try { extpay.onPaid.addListener(() => chrome.storage.local.set({ proCache: { paid: true, at: Date.now() } })); } catch (e) { console.warn(e); }
 
+// Test Pro: only an unpacked/temporary developer copy (installType "development") can use it, for demos and
+// testing. Store installs (Chrome, Edge, Firefox) are never "development". management.getSelf needs no permission.
+const isDev = async () => { try { return (await chrome.management.getSelf()).installType === 'development'; } catch { return false; } };
 async function getUser(fresh) {
+  if ((await chrome.storage.local.get('devPro')).devPro && (await isDev())) return { paid: true, at: Date.now(), plan: 'test' };
   const { proCache } = await chrome.storage.local.get('proCache');
   if (!fresh && proCache && Date.now() - proCache.at < 3600e3) return proCache;
   try {

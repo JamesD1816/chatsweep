@@ -1,4 +1,4 @@
-// ChatSweep adapter for copilot.microsoft.com (consumer Copilot)
+// ChatSweep adapter for consumer Copilot (copilot.microsoft.com, now also copilot.com)
 // Everything site-specific lives here. If Copilot changes, fix this file only.
 // Uses the same same-origin /c/api/ requests the Copilot web app makes, with the user's own session:
 // cookies first, then (on 401/403) the access token the web app itself keeps in localStorage. No API keys.
@@ -186,7 +186,7 @@
     },
 
     getOpenChatId() {
-      const m = location.pathname.match(/\/chats\/([A-Za-z0-9_-]{6,})/);
+      const m = location.pathname.match(/\/chats?\/(?:conversation\/)?([A-Za-z0-9_-]{6,})/);
       return m ? m[1] : null;
     },
 

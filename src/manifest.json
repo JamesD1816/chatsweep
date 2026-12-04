@@ -5,7 +5,7 @@
   "version": "1.3.0",
   "description": "Clean up AI chats in bulk or by your own rules, export them, and search them all in one place. Nothing leaves your browser.",
   "permissions": ["storage", "downloads"],
-  "host_permissions": ["https://grok.com/*", "https://chatgpt.com/*", "https://claude.ai/*", "https://chat.deepseek.com/*", "https://www.perplexity.ai/*", "https://perplexity.ai/*", "https://gemini.google.com/*", "https://copilot.microsoft.com/*"],
+  "host_permissions": ["https://grok.com/*", "https://chatgpt.com/*", "https://claude.ai/*", "https://chat.deepseek.com/*", "https://www.perplexity.ai/*", "https://perplexity.ai/*", "https://gemini.google.com/*", "https://copilot.microsoft.com/*", "https://copilot.com/*", "https://www.copilot.com/*"],
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "background": { "service_worker": "background.js" },
   "action": {
@@ -20,7 +20,7 @@
     { "matches": ["https://chat.deepseek.com/*"], "js": ["vendor/jszip.min.js", "rules.js", "adapters/deepseek.js", "core.js"], "run_at": "document_idle" },
     { "matches": ["https://www.perplexity.ai/*", "https://perplexity.ai/*"], "js": ["vendor/jszip.min.js", "rules.js", "adapters/perplexity.js", "core.js"], "run_at": "document_idle" },
     { "matches": ["https://gemini.google.com/*"], "js": ["vendor/jszip.min.js", "rules.js", "adapters/gemini.js", "core.js"], "run_at": "document_idle" },
-    { "matches": ["https://copilot.microsoft.com/*"], "js": ["vendor/jszip.min.js", "rules.js", "adapters/copilot.js", "core.js"], "run_at": "document_idle" },
+    { "matches": ["https://copilot.microsoft.com/*", "https://copilot.com/*", "https://www.copilot.com/*"], "js": ["vendor/jszip.min.js", "rules.js", "adapters/copilot.js", "core.js"], "run_at": "document_idle" },
     { "matches": ["https://extensionpay.com/*"], "js": ["vendor/ExtPay.js"], "run_at": "document_start" }
   ]
 }
