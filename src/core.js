@@ -224,12 +224,13 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     });
   }
   async function paywall(reason) {
+    if (stale()) return; // a leftover bar can't reach ChatSweep: say refresh, not upgrade
     const v = await modal({
       title: 'ChatSweep Pro',
       text: `${reason}\n\nPro: unlimited bulk actions, Auto Clean rules (junk, schedule, export-first), ZIP and Obsidian/Notion export, Grok Library download & delete, weekly auto-archive.\n$4.99/month or $29.99 once.`,
       buttons: [['Not now', ''], ['Upgrade', 'up', 'pri']],
     });
-    if (v === 'up') send({ type: 'upgrade' });
+    if (v === 'up') send({ type: 'upgrade' }).catch(() => stale());
   }
 
   // ---------- list ----------
@@ -694,6 +695,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
     const b = e.target.closest('button[data-a], input[data-a], button[data-tab]');
     if (!b) return;
     if (b.dataset.tab) return setTab(b.dataset.tab);
+    if (b.dataset.a !== 'toggle' && stale()) { panel.hidden = false; return; } // left over from before an update
     switch (b.dataset.a) {
       case 'toggle': panel.hidden ? openPanel() : (panel.hidden = true); break;
       case 'select': openPanel(); break;
@@ -703,7 +705,7 @@ li img{width:36px;height:36px;object-fit:cover;border-radius:5px;background:var(
       case 'export': exportMenu(); break;
       case 'autoclean': autoClean(false); break;
       case 'sitecheck': siteCheck(); break;
-      case 'upgrade': send({ type: 'upgrade' }); break;
+      case 'upgrade': send({ type: 'upgrade' }).catch(() => stale()); break;
       case 'refresh': if (!S.busy) { S.broken = false; setBanner(''); updateButtons(); load(); } break;
       case 'pause': S.paused = !S.paused; b.textContent = S.paused ? 'Resume' : 'Pause'; break;
       case 'stop': S.stopped = true; S.paused = false; break;
