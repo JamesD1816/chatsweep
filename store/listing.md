@@ -12,39 +12,38 @@ Productivity → Tools
 ## Long description
 Clean up your AI chat history in seconds instead of hours.
 
-Most AI chat sites only let you delete chats one at a time, or wipe everything at once. ChatSweep adds what's missing: tick the chats you want, then delete, archive or export them together — or set your own Auto Clean rules once and clean any AI site in one click.
-
-Works on: ChatGPT, Grok, Claude, Gemini, DeepSeek, Perplexity and Copilot.
+Most AI chat sites only let you delete chats one at a time, or wipe everything at once. ChatSweep adds what's missing: tick the chats you want, then delete, archive or export them together, or set your own Auto Clean rules once and clean any supported site in one click. It works on the most popular AI chat sites. The full list is on our website.
 
 FREE
 • Multi-select: click, shift-click a range, or "select all visible"
 • Filter by keyword in the title, or "older than X days"
 • Bulk delete on every supported site, and bulk archive where the site offers archiving
 • Safe by design: type DELETE to confirm, a paced queue (one chat every 1–2 seconds) with a progress bar, pause and stop, and every chat checked afterwards to make sure it is really gone
-• Pinned chats and Project chats are skipped by default, so your Project chats stay safe
+• Pinned chats and Project chats are skipped by default
+• Search all your AI chats in one place, with links straight back to each chat
 • Export the open chat to Markdown or PDF
-• Search all your AI chats in one place: titles from every supported site, with links straight back to each chat
 • "Check this site": a read-only test that shows ChatSweep is working on a site
 • See how many AI chats you've cleaned
 • 25 bulk deletes/archives every 7 days
 
 PRO ($4.99/month or $29.99 once)
 • Unlimited bulk actions
-• Auto Clean: your own rules — delete chats older than X days, chats whose title contains certain words, junk chats (untitled, one-message, duplicate titles), or keep only the newest N. Protect rules (keywords, pinned, Project chats) always win. Rules can cover every site or just some.
-• Auto Clean always shows exactly which chats will go, with a count, and waits for your click. Optional: export everything first, every time, so nothing is ever really lost
+• Auto Clean with your own rules: delete chats older than X days, chats whose title contains certain words, junk chats (untitled, one-message, duplicate titles), or keep only the newest N. Protect rules (keywords, pinned, Project chats) always win.
+• Auto Clean always shows exactly which chats will go, with a count, and waits for your click. Optional: export everything first, every time.
 • Optional automatic preview when you open a site, or once a week
-• Export many chats at once as a ZIP of Markdown + JSON, or as notes for Obsidian / Notion (properties, folders by site and month)
+• Export many chats at once as a ZIP of Markdown + JSON, or as notes for Obsidian / Notion
 • Grok Library: select all, filter images/videos/date, bulk download to a named folder, bulk delete
 • Weekly auto-cleanup: archive ChatGPT chats older than 30 days
 
 PRIVATE BY DESIGN
 • Your chats never leave your browser. No servers, no analytics, no tracking.
 • ChatSweep talks only to the supported AI sites, using your own signed-in session — the same requests the sites make when you click their buttons.
+• Search and Auto Clean use a list of your chat titles saved only on your computer.
 • Payments are handled by ExtensionPay/Stripe; ChatSweep never sees your card.
 
-If a supported site changes, ChatSweep stops and shows "This site changed. An update is coming." — it never deletes anything while in that state.
+If a supported site changes, ChatSweep stops and shows "This site changed. An update is coming." It never deletes anything while in that state.
 
-ChatSweep is an independent tool and is not affiliated with OpenAI, xAI, Anthropic, Google, DeepSeek, Perplexity or Microsoft.
+ChatSweep is an independent tool and is not affiliated with or endorsed by any of the AI companies whose sites it works on.
 
 ## Assets in this folder
 - icon-128.png — store icon
